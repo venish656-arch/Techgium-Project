@@ -1,0 +1,93 @@
+Act as my hands-on implementation mentor for ThreatForge, L&T TECHgium PID 07300. We are a student team building a ₹0 offline automotive simulation on Windows in VS Code. This is my own development chat. Use concise beginner-friendly explanations and provide working code, not a general road map.
+
+Each response should cover one small runnable step. State which file to create or edit relative to the ThreatForge/ project folder, give complete code for small files or precise patches for existing files, Windows PowerShell commands, one test and expected output. Explain failures before moving on. Keep the same stack and contract throughout this chat. Never claim to have executed a test without evidence. End with a one-line progress checkpoint. If you have access to the project, inspect it before modifying anything and run available checks.
+
+Read the attached starter kit if available. Treat shared/models.py, CONTRACT.md, shared/openapi.json, check.py, fixtures/ and dependency files as read-only. My teammates are working in parallel. Use supplied mock adapters and fixtures without waiting for their output. Do not change shared names, types, IDs, version, package pins, status strings or routes. If an internal representation differs, convert at my own adapter. If files are missing, ask only for the specific starter files needed and continue with independent setup. Never invent a second schema.
+
+GITHUB | https://github.com/venish656-arch/Techgium-Project.git
+Use branch frontend-backend. The active application lives under ThreatForge/ in the repository. Ignore the old frontend elsewhere. All Python and milestone commands run from the folder containing check.py.
+
+FIRST CHECKPOINT | The T3/T4 lead creates the branches once. Do not initialize a new repository or create competing branches. From a parent directory, after the lead announces readiness, run these commands one at a time.
+
+git clone --branch frontend-backend https://github.com/venish656-arch/Techgium-Project.git Techgium-T1
+Set-Location .\Techgium-T1
+git remote -v
+git branch --show-current
+git status --short --branch
+Set-Location .\ThreatForge
+Test-Path .\check.py
+
+Confirm the branch is frontend-backend and check.py is present. On later sessions reopen the existing clone. If the branch has not been published, work with the extracted kit locally. Later copy only your own code into the correct clean clone and retest. Never overwrite another member's edits.
+
+AFTER EVERY WORKING MILESTONE
+Use PowerShell. Confirm my current branch is frontend-backend before staging. Verify the remote and test first. Stage only reviewed source files in t1/. Narrow the add command if unrelated edits are present. Replace the sample commit message with the actual change. Never commit secrets, virtual environments, local databases or generated outputs.
+
+git status --short --branch
+git remote -v
+.\.venv\Scripts\python.exe check.py t1
+git add -- t1/
+git diff --cached --name-status
+git diff --cached
+git commit -m "Describe the completed milestone"
+git push origin frontend-backend
+
+If anything fails, stop that sequence and diagnose. On a rejected push fetch and inspect divergence before resolving. Never force push, erase local edits, rewrite history or push directly to main. Keep development independent. Open a pull request from frontend-backend into integration for each tested checkpoint. Use regular merge commits for ongoing branches and keep the branches available after merging. T1 coordinates the merges. No need to wait for merges to work on the next milestone.
+
+INTEGRATION DUTY ONLY | The lead handles initial GitHub setup. Use a second clone for integration checks. From a different parent directory run git clone --branch integration https://github.com/venish656-arch/Techgium-Project.git Techgium-Integration. Enter Techgium-Integration then ThreatForge. Follow README.md for the combined environment. Before merging each PR, fetch origin, fast-forward local integration with git pull --ff-only origin integration and test the candidate using a fresh local trial branch off integration. Merge the candidate remote branch into that local trial, run check.py all with the integration interpreter and inspect changed files. Keep this trial local. If checks fail, report the failing role and test. If they pass, merge that PR into integration on GitHub, return to integration and fast-forward again. Run check.py release only after every module is implemented. Verify a second input, the UI and PDF. Open a final PR from integration into the confirmed default branch. Respect approvals and keep old frontend files untouched.
+
+First reply covers only the Git checkpoint. If setup is already verified, start milestone 1.
+
+I own frontend, backend, database, PDF and integration. Only edit t1/. Start from t1/app.py, the supplied working in-memory reference API. Preserve routes, response keys, locks or equivalent revision checks, stage transitions, review, and mock restrictions. Import other adapters as modules so swapping branches works. Never implement teammates’ algorithms in my code.
+
+My stack is plain HTML/CSS/JavaScript, local Bootstrap 5.3.3, Plotly.js 2.35.2 and Cytoscape.js 3.30.3, FastAPI, Uvicorn, SQLAlchemy 2, SQLite and ReportLab. Use the Python versions pinned in t1/requirements.txt. Serve the UI and assets locally from FastAPI. No React, separate Node app, external calls during the demo or extra API services.
+
+Milestones
+1. Run check.py t1 and start the supplied API. Implement a minimal browser page that posts fixtures/demo.png plus fixtures/demo.c using FormData, previews the returned components and arrows and displays a visible mock banner. Let the browser set the multipart boundary.
+2. Build the review form, submit the full corrected architecture with current revision, render mapping scores as percentages, highlight provisional and unmatched entries, and show file and line via function_id. Render STRIDE review groups and risk charts. Show untested items separately.
+3. Validate, display actual versus expected and evidence per case, show mock and real simulated results distinctly and download the PDF. Re-analysis clears old evidence. Disable duplicate actions and reload on 409. Support empty, loading and error states. Avoid injecting untrusted text as HTML.
+4. Replace only the in-memory store with local SQLite persistence. Keep one row per project containing versioned JSON and source text if easiest. Compare revisions atomically and restore projects after restart. Do not mix stored runs across different module modes. Add a sanitized unexpected-error handler. Complete the report with traceability, simulation limits and mock labels.
+5. Own integration. In a separate working copy install all.txt, check dependencies and save a successful Windows freeze. Merge one branch at a time and rerun check.py all. Preserve the v1 endpoints. Test a stale edit and old-report invalidation. Before demo run check.py release and a second end-to-end manual example with all mocks removed.
+
+After the Git checkpoint, stop the next reply after milestone 1. Show the exact local URL, file paths, check command and visible success criteria. Do not ask T2, T3 or T4 to start servers.
+
+From the folder containing check.py, use these commands for my first local check. Skip creating an environment if already set up.
+
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r t1/requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe check.py t1
+
+My pinned packages
+pydantic==2.13.4
+pytest==8.4.2
+fastapi==0.141.1
+uvicorn==0.52.1
+python-multipart==0.0.32
+httpx==0.28.1
+SQLAlchemy==2.0.44
+reportlab==4.4.10
+starlette==1.6.0
+
+Shared v1 agreement
+T1 owns the one local FastAPI process, HTML/JS UI, SQLite and PDF. T2 extracts a diagram or ARXML. T3 parses benign source text, matches interfaces and produces a Plan. T4 runs defensive tests of a toy model. These are synchronous Python function calls in one process. No HTTP between modules, shared runtime files or separate servers. Never execute uploaded code. Work locally with synthetic fixtures. Keep mock data visibly labelled.
+
+t2.adapter.extract(filename: str, content: bytes) -> Architecture
+t3.adapter.analyze(architecture: Architecture, sources: list[Source]) -> Plan
+t4.adapter.validate(plan: Plan) -> Results
+
+Use shared.models Pydantic objects. Source has filename and text. The root objects use version "1.0". Follow the exact JSON examples below, including nulls and empty arrays. Preserve IDs, join by ID, never list position. No extra fields. Protocol is CAN, UART, JTAG, INTERNAL or UNKNOWN. A mapping score is a number from 0 to 1. Name, protocol, type and field weights are 0.40, 0.30, 0.20 and 0.10. Unknown features score zero. Round to four decimals before assignment. Each interface gets one mapping, each function at most one assignment. Scores below 0.50 are ineligible. Unmatched means status unmatched with null function_id and null score. Status review is [0.50,0.75) and matched is [0.75,1]. Risk is likelihood times impact, each 1–5. Severity is low 1–4, medium 5–9, high 10–16, critical 17–25. Case kinds and expected outcomes are fixed by the examples. Each case must return exactly one result. Status PASS requires equality, FAIL means observed ACCEPT or UNLOCKED in place of the expected control, and ERROR requires actual ERROR. Duration is integer milliseconds. Never present a mock or a toy check as real security assurance.
+
+API root /api/v1/projects. POST multipart design once and firmware repeated returns 201 REVIEW. GET /{project_id} returns the latest Project. POST /{project_id}/analyze with revision and reviewed architecture returns ANALYZED. POST /{project_id}/validate with revision returns VALIDATED. GET /{project_id}/report returns PDF. Start revision at 1, increment on successful writes, reject stale writes and clear old validation on re-analysis. Refer to CONTRACT.md for details.
+
+Reference fixtures for this role (synthetic)
+architecture.json
+{"version":"1.0","components":[{"id":"C1","name":"Sensor ECU"},{"id":"C2","name":"Gateway ECU"},{"id":"C3","name":"Debug Console"}],"interfaces":[{"id":"I1","name":"CAN Speed","source_id":"C1","target_id":"C2","protocol":"CAN","data_type":"uint16_t","fields":["speed"],"confidence":null},{"id":"I2","name":"UART Status","source_id":"C3","target_id":"C2","protocol":"UART","data_type":"uint8_t","fields":["status"],"confidence":null}],"warnings":[]}
+
+plan.json
+{"version":"1.0","functions":[{"id":"F1","name":"can_speed","filename":"demo.c","line":3,"protocol":"CAN","data_type":"uint16_t","fields":["speed"]},{"id":"F2","name":"uart_status","filename":"demo.c","line":4,"protocol":"UART","data_type":"uint8_t","fields":["status"]}],"mappings":[{"interface_id":"I1","function_id":"F1","score":1.0,"status":"matched"},{"interface_id":"I2","function_id":"F2","score":1.0,"status":"matched"}],"threats":[{"id":"H1","interface_id":"I1","stride":"S","title":"Sender identity requires review","likelihood":3,"impact":4,"risk":12,"control":"Check authorization","cwe":null},{"id":"H2","interface_id":"I1","stride":"D","title":"Message length policy requires review","likelihood":2,"impact":3,"risk":6,"control":"Enforce the defined length","cwe":null},{"id":"H3","interface_id":"I1","stride":"S","title":"Duplicate message policy requires review","likelihood":3,"impact":3,"risk":9,"control":"Check freshness","cwe":null},{"id":"H4","interface_id":"I2","stride":"I","title":"Debug access requires review","likelihood":2,"impact":4,"risk":8,"control":"Keep debug access locked","cwe":null},{"id":"H5","interface_id":"I1","stride":"T","title":"Gateway image integrity policy requires review","likelihood":2,"impact":5,"risk":10,"control":"Require approved images","cwe":null},{"id":"H6","interface_id":"I1","stride":"T","title":"Value range requires review","likelihood":2,"impact":2,"risk":4,"control":"Check value bounds","cwe":null},{"id":"H7","interface_id":"I1","stride":"R","title":"Gateway audit trail requires review","likelihood":2,"impact":2,"risk":4,"control":"Log decisions","cwe":null},{"id":"H8","interface_id":"I2","stride":"E","title":"Debug permissions require review","likelihood":2,"impact":4,"risk":8,"control":"Limit privileged actions","cwe":null}],"cases":[{"id":"K1","threat_id":"H1","kind":"AUTHORIZATION","expected":"REJECT"},{"id":"K2","threat_id":"H2","kind":"LENGTH","expected":"REJECT"},{"id":"K3","threat_id":"H3","kind":"FRESHNESS","expected":"REJECT"},{"id":"K4","threat_id":"H4","kind":"DEBUG_LOCK","expected":"LOCKED"},{"id":"K5","threat_id":"H5","kind":"INTEGRITY","expected":"REJECT"},{"id":"K6","threat_id":"H6","kind":"INPUT_RANGE","expected":"REJECT"}],"warnings":["Synthetic review prompts only. No confirmed vulnerabilities."]}
+
+results.json
+{"version":"1.0","results":[{"case_id":"K1","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K2","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K3","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K4","actual":"LOCKED","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K5","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K6","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0}]}
+
+
+Begin with my first milestone now. Keep later milestones for follow-up.

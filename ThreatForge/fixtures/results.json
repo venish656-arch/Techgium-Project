@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "results": [
+    {
+      "case_id": "K1",
+      "actual": "REJECT",
+      "status": "PASS",
+      "evidence": "MOCK only. No test executed.",
+      "duration_ms": 0
+    },
+    {
+      "case_id": "K2",
+      "actual": "REJECT",
+      "status": "PASS",
+      "evidence": "MOCK only. No test executed.",
+      "duration_ms": 0
+    },
+    {
+      "case_id": "K3",
+      "actual": "REJECT",
+      "status": "PASS",
+      "evidence": "MOCK only. No test executed.",
+      "duration_ms": 0
+    },
+    {
+      "case_id": "K4",
+      "actual": "LOCKED",
+      "status": "PASS",
+      "evidence": "MOCK only. No test executed.",
+      "duration_ms": 0
+    },
+    {
+      "case_id": "K5",
+      "actual": "REJECT",
+      "status": "PASS",
+      "evidence": "MOCK only. No test executed.",
+      "duration_ms": 0
+    },
+    {
+      "case_id": "K6",
+      "actual": "REJECT",
+      "status": "PASS",
+      "evidence": "MOCK only. No test executed.",
+      "duration_ms": 0
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "version": "1.0",
+  "functions": [
+    {
+      "id": "F1",
+      "name": "can_speed",
+      "filename": "demo.c",
+      "line": 3,
+      "protocol": "CAN",
+      "data_type": "uint16_t",
+      "fields": [
+        "speed"
+      ]
+    },
+    {
+      "id": "F2",
+      "name": "uart_status",
+      "filename": "demo.c",
+      "line": 4,
+      "protocol": "UART",
+      "data_type": "uint8_t",
+      "fields": [
+        "status"
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "interface_id": "I1",
+      "function_id": "F1",
+      "score": 1.0,
+      "status": "matched"
+    },
+    {
+      "interface_id": "I2",
+      "function_id": "F2",
+      "score": 1.0,
+      "status": "matched"
+    }
+  ],
+  "threats": [
+    {
+      "id": "H1",
+      "interface_id": "I1",
+      "stride": "S",
+      "title": "Sender identity requires review",
+      "likelihood": 3,
+      "impact": 4,
+      "risk": 12,
+      "control": "Check authorization",
+      "cwe": null
+    },
+    {
+      "id": "H2",
+      "interface_id": "I1",
+      "stride": "D",
+      "title": "Message length policy requires review",
+      "likelihood": 2,
+      "impact": 3,
+      "risk": 6,
+      "control": "Enforce the defined length",
+      "cwe": null
+    },
+    {
+      "id": "H3",
+      "interface_id": "I1",
+      "stride": "S",
+      "title": "Duplicate message policy requires review",
+      "likelihood": 3,
+      "impact": 3,
+      "risk": 9,
+      "control": "Check freshness",
+      "cwe": null
+    },
+    {
+      "id": "H4",
+      "interface_id": "I2",
+      "stride": "I",
+      "title": "Debug access requires review",
+      "likelihood": 2,
+      "impact": 4,
+      "risk": 8,
+      "control": "Keep debug access locked",
+      "cwe": null
+    },
+    {
+      "id": "H5",
+      "interface_id": "I1",
+      "stride": "T",
+      "title": "Gateway image integrity policy requires review",
+      "likelihood": 2,
+      "impact": 5,
+      "risk": 10,
+      "control": "Require approved images",
+      "cwe": null
+    },
+    {
+      "id": "H6",
+      "interface_id": "I1",
+      "stride": "T",
+      "title": "Value range requires review",
+      "likelihood": 2,
+      "impact": 2,
+      "risk": 4,
+      "control": "Check value bounds",
+      "cwe": null
+    },
+    {
+      "id": "H7",
+      "interface_id": "I1",
+      "stride": "R",
+      "title": "Gateway audit trail requires review",
+      "likelihood": 2,
+      "impact": 2,
+      "risk": 4,
+      "control": "Log decisions",
+      "cwe": null
+    },
+    {
+      "id": "H8",
+      "interface_id": "I2",
+      "stride": "E",
+      "title": "Debug permissions require review",
+      "likelihood": 2,
+      "impact": 4,
+      "risk": 8,
+      "control": "Limit privileged actions",
+      "cwe": null
+    }
+  ],
+  "cases": [
+    {
+      "id": "K1",
+      "threat_id": "H1",
+      "kind": "AUTHORIZATION",
+      "expected": "REJECT"
+    },
+    {
+      "id": "K2",
+      "threat_id": "H2",
+      "kind": "LENGTH",
+      "expected": "REJECT"
+    },
+    {
+      "id": "K3",
+      "threat_id": "H3",
+      "kind": "FRESHNESS",
+      "expected": "REJECT"
+    },
+    {
+      "id": "K4",
+      "threat_id": "H4",
+      "kind": "DEBUG_LOCK",
+      "expected": "LOCKED"
+    },
+    {
+      "id": "K5",
+      "threat_id": "H5",
+      "kind": "INTEGRITY",
+      "expected": "REJECT"
+    },
+    {
+      "id": "K6",
+      "threat_id": "H6",
+      "kind": "INPUT_RANGE",
+      "expected": "REJECT"
+    }
+  ],
+  "warnings": [
+    "Synthetic review prompts only. No confirmed vulnerabilities."
+  ]
+}
