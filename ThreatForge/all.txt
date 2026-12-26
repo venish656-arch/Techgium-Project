@@ -1,0 +1,5 @@
+-r requirements.txt
+-r t1/requirements.txt
+-r t2/requirements.txt
+-r t3/requirements.txt
+-r t4/requirements.txt

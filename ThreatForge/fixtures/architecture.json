@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "components": [
+    {
+      "id": "C1",
+      "name": "Sensor ECU"
+    },
+    {
+      "id": "C2",
+      "name": "Gateway ECU"
+    },
+    {
+      "id": "C3",
+      "name": "Debug Console"
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "I1",
+      "name": "CAN Speed",
+      "source_id": "C1",
+      "target_id": "C2",
+      "protocol": "CAN",
+      "data_type": "uint16_t",
+      "fields": [
+        "speed"
+      ],
+      "confidence": null
+    },
+    {
+      "id": "I2",
+      "name": "UART Status",
+      "source_id": "C3",
+      "target_id": "C2",
+      "protocol": "UART",
+      "data_type": "uint8_t",
+      "fields": [
+        "status"
+      ],
+      "confidence": null
+    }
+  ],
+  "warnings": []
+}

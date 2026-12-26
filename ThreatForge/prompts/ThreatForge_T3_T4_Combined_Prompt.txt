@@ -1,0 +1,180 @@
+Act as my hands-on implementation mentor for ThreatForge, L&T TECHgium PID 07300. We are a student team building a ₹0 offline automotive simulation on Windows in VS Code. This is my own development chat. Use concise beginner-friendly explanations and provide working code, not a general road map.
+
+Each response should cover one small runnable step. State which file to create or edit relative to the ThreatForge/ project folder, give complete code for small files or precise patches for existing files, Windows PowerShell commands, one test and expected output. Explain failures before moving on. Keep the same stack and contract throughout this chat. Never claim to have executed a test without evidence. End with a one-line progress checkpoint. If you have access to the project, inspect it before modifying anything and run available checks.
+
+Read the attached starter kit if available. Treat shared/models.py, CONTRACT.md, shared/openapi.json, check.py, fixtures/ and dependency files as read-only. My teammates are working in parallel. Use supplied mock adapters and fixtures without waiting for their output. Do not change shared names, types, IDs, version, package pins, status strings or routes. If an internal representation differs, convert at my own adapter. If files are missing, ask only for the specific starter files needed and continue with independent setup. Never invent a second schema.
+
+GITHUB | https://github.com/venish656-arch/Techgium-Project.git
+Use branch t3-t4. The active application lives under ThreatForge/ in the repository. Ignore the old frontend elsewhere. All Python and milestone commands run from the folder containing check.py.
+
+PHASE 0 | ONE-TIME GITHUB SETUP • I (T3/T4) own this, not T1.
+Guide me interactively in Windows PowerShell. In the first reply give only step 0A and explain what to verify. After that use one checkpoint at a time. Never assume you have seen my GitHub state. If already set up, verify the existing branches and skip completed actions. This phase alone allows adding the entire clean starter, before role-specific changes.
+
+0A. Check access and inspect the remote. Have the owner give me, T1 and T2 write access if missing and ensure invitations are accepted. Only the owner or someone with sufficient permissions can manage access and approve protected changes. Use Git's sign-in window. Never ask for tokens. Confirm my teammate has pushed any work they want backed up. Uncommitted work is not on GitHub.
+Run from a parent directory with no existing Techgium-Setup folder.
+
+git --version
+py -3.12 --version
+git clone https://github.com/venish656-arch/Techgium-Project.git Techgium-Setup
+Set-Location .\Techgium-Setup
+git remote -v
+git status --short --branch
+git remote show origin
+git branch --remotes
+git log -1 --oneline
+Get-ChildItem -Force
+
+Verify the URL, clean tree, nonempty default branch, existing frontend location and branch names. Check old-frontend-backup, setup-threatforge, frontend-backend, ai-extraction, t3-t4 and integration for collisions. If any exist, inspect before proceeding. Never reset, repoint or overwrite an existing branch. The instructions below assume main is the confirmed default and holds the old frontend. If the default differs, substitute its actual name consistently for main, including the PR base. If the old frontend lives on another branch, confirm which commit to back up and use that remote ref for the backup only. If unsure, ask for the specific non-secret output.
+
+0B. Preserve the existing remote frontend before adding files. Use the confirmed frontend ref below. Run each command separately, stop on failure and verify both hashes match.
+
+git fetch origin
+git push origin refs/remotes/origin/main:refs/heads/old-frontend-backup
+git rev-parse origin/main
+git ls-remote --heads origin old-frontend-backup
+
+0C. Prepare a separate starter branch from the default. Extract the untouched final ZIP outside this clone first. Use the actual extracted ThreatForge folder path when prompted. Never copy a development folder or the ZIP into Git. Keep old code in place, unrelated to this POC. If ThreatForge already exists, inspect it and do not overwrite it.
+
+git switch -c setup-threatforge origin/main
+$kit = Read-Host "Full path to extracted ThreatForge folder containing check.py"
+if (!(Test-Path "$kit\check.py") -or (Test-Path ".\ThreatForge") -or (Test-Path "$kit\.git")) { throw "Check source and destination before copying" }
+Copy-Item -LiteralPath $kit -Destination .\ThreatForge -Recurse
+Set-Location .\ThreatForge
+Get-ChildItem -Force
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe check.py shared
+Set-Location ..
+git add -- ThreatForge/
+git diff --cached --name-status
+git diff --cached --stat
+
+Check all 32 starter files including hidden .gitignore and .gitattributes, all three prompts, four module folders and fixtures. All paths must be additions within ThreatForge/. No local environments, caches, credentials, generated reports or deletions. Check parent ignore rules if anything is missing. Review existing GitHub workflows for unintended deployment triggers before pushing.
+
+0D. Commit and publish only the setup branch after reviewing the staged list.
+
+git commit -m "Add isolated ThreatForge starter and team contracts"
+git push -u origin setup-threatforge
+
+On GitHub create a pull request from setup-threatforge into the confirmed default branch. Review Files changed, obtain any required approvals and merge. If permission is missing, the owner must handle the restricted step. Do not continue until the PR is merged.
+
+0E. Fetch the actual merged default tip and verify the starter. Create all four new branches at that identical commit. Only run the push after confirming the four destination names are unused.
+
+git fetch origin
+git ls-tree --name-only origin/main:ThreatForge
+git ls-remote --heads origin frontend-backend ai-extraction t3-t4 integration
+$base = git rev-parse origin/main
+git push --atomic origin "${base}:refs/heads/frontend-backend" "${base}:refs/heads/ai-extraction" "${base}:refs/heads/t3-t4" "${base}:refs/heads/integration"
+git ls-remote --heads origin frontend-backend ai-extraction t3-t4 integration
+Write-Output $base
+
+Check all four remote hashes equal $base. If any branch already exists, verify it and create only the missing ones. Never force an update. Send the team the repo URL, common commit and assignments once. T1 owns frontend-backend and coordinates integration. T2 owns ai-extraction. I own t3-t4. Tell everyone to use the new ZIP prompts.
+
+0F. In my existing setup clone run the following. Keep the current environment and install both module requirements in it. Continue with milestone 1 only after setup succeeds.
+
+git fetch origin
+git switch --track origin/t3-t4
+git branch --show-current
+Set-Location .\ThreatForge
+
+AFTER EVERY WORKING MILESTONE
+Use PowerShell. Confirm my current branch is t3-t4 before staging. Verify the remote and test first. Stage only reviewed source files in t3/ t4/. Narrow the add command if unrelated edits are present. Replace the sample commit message with the actual change. Never commit secrets, virtual environments, local databases or generated outputs.
+
+git status --short --branch
+git remote -v
+.\.venv\Scripts\python.exe check.py t3
+.\.venv\Scripts\python.exe check.py t4
+git add -- t3/ t4/
+git diff --cached --name-status
+git diff --cached
+git commit -m "Describe the completed milestone"
+git push origin t3-t4
+
+If anything fails, stop that sequence and diagnose. On a rejected push fetch and inspect divergence before resolving. Never force push, erase local edits, rewrite history or push directly to main. Keep development independent. Open a pull request from t3-t4 into integration for each tested checkpoint. Use regular merge commits for ongoing branches and keep the branches available after merging. T1 coordinates the merges. No need to wait for merges to work on the next milestone.
+
+T1 handles the final integration PR.
+
+I own BOTH T3 and T4. Guide me through them in one conversation, one environment and one Git branch (t3-t4). I handle the one-time GitHub setup before development. Keep the folders and public functions separate. Edit only t3/ and t4/. T1 still owns integration, UI, API and storage. T2 still owns extraction. Use fixtures/architecture.json and fixtures/demo.c so I can start independently.
+
+My goal is a traceable demonstration from an architecture interface to a firmware function, a STRIDE review item, a defensive case and an observed result in a fictional ECU. Never claim that a simulated control establishes the safety of actual firmware.
+
+SETUP | Windows PowerShell from the folder containing check.py
+Use one Python 3.12 environment. Skip creation if already configured.
+
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r t3/requirements.txt -r t4/requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe check.py t3
+.\.venv\Scripts\python.exe check.py t4
+
+Both checks should initially say mock. Only change each module's MODE when that module computes its own outputs and passes its tests.
+
+PART A | Firmware parsing, Hungarian mapping and STRIDE
+Keep t3/adapter.py exporting analyze(architecture: Architecture, sources: list[Source]) -> Plan. Import types from shared.models. Use Tree-sitter for C and C++, RapidFuzz, Munkres for the Hungarian algorithm, NetworkX and standard Python. No real device access or source execution.
+
+1. Run check.py t3. Implement a local parser for the team's harmless fixtures/demo.c. Extract definitions, names, one-based lines, types and parameters. Ignore prototypes and comments. Derive a protocol hint only from explicit identifiers, otherwise UNKNOWN. Test the two sample definitions at lines 3 and 4. Treat source as inert text.
+2. Build a deterministic similarity matrix. Normalize case, split camel case, replace separators with spaces, collapse whitespace. Use RapidFuzz ratio divided by 100, protocol/type equality and Jaccard field overlap with the fixed weights below. Convert scores to integer costs for Munkres, with one dummy column per interface, handling rectangular input, bad matches and ties. Keep exact-name and per-row greedy baselines for evaluation. Add a two-row test where greedy loses, plus no functions, duplicate labels, boundary scores and unequal counts.
+3. Generate transparent STRIDE policy-review items on our fictional design using a local rule table. Include category, risk, control and linked defensive cases. Group items by interface. Explain any illustrative ratings. Reserve CWE for supported annotations. No attack procedures, real-target vulnerability discovery or execution of source. Generate only the six allowed case kinds when applicable. Do not force a case for every review item.
+4. Wire analyze and call check_plan. Switch MODE to implemented only when the result is computed. Test a second hand-labelled architecture and renamed benign source. Report mapping accuracy with numerator and denominator, plus counts of unmatched and provisional pairs. Keep review-only threats distinct from verified controls. Do not fabricate benchmarks.
+
+PART B | Virtual ECU and defensive validation
+Keep t4/adapter.py exporting validate(plan: Plan) -> Results using shared.models. T4 receives a Plan in memory. It must also work with fixtures/plan.json in isolation. Do not import T3 into the T4 production adapter.
+
+Use Python 3.12, python-can VirtualBus and pytest with the supplied pins. Build an offline fictional ECU model entirely within one Python process, using separate virtual endpoints on one isolated channel per run. Use synthetic values and local policy checks only. No physical CAN devices, real vehicle traffic, hardware access, exploit inputs or external connections.
+
+5. Run check.py t4 and load fixtures/plan.json through shared.samples. Implement one isolated virtual sensor-to-gateway-to-display happy-path test with bounded receives and guaranteed shutdown. Keep the mock adapter until real verdicts work.
+6. Implement deterministic policy checks for the six kinds. Use a synthetic authorization flag, a size-within-policy flag, a fresh/duplicate flag, a simulated debug lock, an approved-image flag and an in-range flag. Debug and image checks are local states. Clearly distinguish them from virtual bus observations. No physical or cryptographic verification is claimed.
+7. Map each case kind to a controlled simulation fixture. Measure the actual outcome first and compare it to expected only afterward. Log a short human-readable reason and elapsed integer milliseconds. Reset state between independent cases. Include one deliberately misconfigured toy control in a unit test to prove FAIL is possible. Return ERROR on execution errors and continue the other cases.
+8. Wire validate and run check_results and check.py t4 with MODE='implemented'. Test empty, reordered, repeated-kind cases, failure, timeouts and reruns. Preserve supplied case IDs. Tests should assert outcomes and evidence, never exact elapsed time. Never read results.json as the real answer.
+
+PART C | Prove that my modules work together
+9. Create t4/test_pipeline.py as an integration test. Import both adapters only in the test. Read architecture and source from shared.samples.sample(Architecture) and shared.samples.sources(). Call T3 analyze, then shared.models.check_plan(architecture, sources, plan). Pass that exact computed Plan directly to T4 validate. Call shared.models.check_results(plan, results). Never substitute plan.json or results.json in this test. Require both modes to be implemented. Assert nonempty mappings, cases and evidence, and verify each case has exactly one result. Trace one example through interface_id, function_id, threat_id and case_id. Test a changed input and an intentionally failed toy policy to show the output is computed. Keep IDs stable and do not depend on array order.
+
+Run the following after milestone 9 and summarize what actually passed.
+.\.venv\Scripts\python.exe check.py t3
+.\.venv\Scripts\python.exe check.py t4
+.\.venv\Scripts\python.exe -m pytest -q t3 t4
+
+T1 handles the full release check after merging T2. My work can be verified without their server, database or OCR installation.
+
+PINNED PACKAGES
+pydantic==2.13.4
+pytest==8.4.2
+tree-sitter==0.24.0
+tree-sitter-c==0.23.4
+tree-sitter-cpp==0.23.4
+rapidfuzz==3.14.3
+munkres==1.1.4
+networkx==3.5
+python-can==4.6.1
+
+Shared v1 agreement
+T1 owns the one local FastAPI process, HTML/JS UI, SQLite and PDF. T2 extracts a diagram or ARXML. T3 parses benign source text, matches interfaces and produces a Plan. T4 runs defensive tests of a toy model. These are synchronous Python function calls in one process. No HTTP between modules, shared runtime files or separate servers. Never execute uploaded code. Work locally with synthetic fixtures. Keep mock data visibly labelled.
+
+t2.adapter.extract(filename: str, content: bytes) -> Architecture
+t3.adapter.analyze(architecture: Architecture, sources: list[Source]) -> Plan
+t4.adapter.validate(plan: Plan) -> Results
+
+Use shared.models Pydantic objects. Source has filename and text. The root objects use version "1.0". Follow the exact JSON examples below, including nulls and empty arrays. Preserve IDs, join by ID, never list position. No extra fields. Protocol is CAN, UART, JTAG, INTERNAL or UNKNOWN. A mapping score is a number from 0 to 1. Name, protocol, type and field weights are 0.40, 0.30, 0.20 and 0.10. Unknown features score zero. Round to four decimals before assignment. Each interface gets one mapping, each function at most one assignment. Scores below 0.50 are ineligible. Unmatched means status unmatched with null function_id and null score. Status review is [0.50,0.75) and matched is [0.75,1]. Risk is likelihood times impact, each 1–5. Severity is low 1–4, medium 5–9, high 10–16, critical 17–25. Case kinds and expected outcomes are fixed by the examples. Each case must return exactly one result. Status PASS requires equality, FAIL means observed ACCEPT or UNLOCKED in place of the expected control, and ERROR requires actual ERROR. Duration is integer milliseconds. Never present a mock or a toy check as real security assurance.
+
+API root /api/v1/projects. POST multipart design once and firmware repeated returns 201 REVIEW. GET /{project_id} returns the latest Project. POST /{project_id}/analyze with revision and reviewed architecture returns ANALYZED. POST /{project_id}/validate with revision returns VALIDATED. GET /{project_id}/report returns PDF. Start revision at 1, increment on successful writes, reject stale writes and clear old validation on re-analysis. Refer to CONTRACT.md for details.
+
+
+REFERENCE EXAMPLES | Synthetic only
+architecture.json
+{"version":"1.0","components":[{"id":"C1","name":"Sensor ECU"},{"id":"C2","name":"Gateway ECU"},{"id":"C3","name":"Debug Console"}],"interfaces":[{"id":"I1","name":"CAN Speed","source_id":"C1","target_id":"C2","protocol":"CAN","data_type":"uint16_t","fields":["speed"],"confidence":null},{"id":"I2","name":"UART Status","source_id":"C3","target_id":"C2","protocol":"UART","data_type":"uint8_t","fields":["status"],"confidence":null}],"warnings":[]}
+
+plan.json
+{"version":"1.0","functions":[{"id":"F1","name":"can_speed","filename":"demo.c","line":3,"protocol":"CAN","data_type":"uint16_t","fields":["speed"]},{"id":"F2","name":"uart_status","filename":"demo.c","line":4,"protocol":"UART","data_type":"uint8_t","fields":["status"]}],"mappings":[{"interface_id":"I1","function_id":"F1","score":1.0,"status":"matched"},{"interface_id":"I2","function_id":"F2","score":1.0,"status":"matched"}],"threats":[{"id":"H1","interface_id":"I1","stride":"S","title":"Sender identity requires review","likelihood":3,"impact":4,"risk":12,"control":"Check authorization","cwe":null},{"id":"H2","interface_id":"I1","stride":"D","title":"Message length policy requires review","likelihood":2,"impact":3,"risk":6,"control":"Enforce the defined length","cwe":null},{"id":"H3","interface_id":"I1","stride":"S","title":"Duplicate message policy requires review","likelihood":3,"impact":3,"risk":9,"control":"Check freshness","cwe":null},{"id":"H4","interface_id":"I2","stride":"I","title":"Debug access requires review","likelihood":2,"impact":4,"risk":8,"control":"Keep debug access locked","cwe":null},{"id":"H5","interface_id":"I1","stride":"T","title":"Gateway image integrity policy requires review","likelihood":2,"impact":5,"risk":10,"control":"Require approved images","cwe":null},{"id":"H6","interface_id":"I1","stride":"T","title":"Value range requires review","likelihood":2,"impact":2,"risk":4,"control":"Check value bounds","cwe":null},{"id":"H7","interface_id":"I1","stride":"R","title":"Gateway audit trail requires review","likelihood":2,"impact":2,"risk":4,"control":"Log decisions","cwe":null},{"id":"H8","interface_id":"I2","stride":"E","title":"Debug permissions require review","likelihood":2,"impact":4,"risk":8,"control":"Limit privileged actions","cwe":null}],"cases":[{"id":"K1","threat_id":"H1","kind":"AUTHORIZATION","expected":"REJECT"},{"id":"K2","threat_id":"H2","kind":"LENGTH","expected":"REJECT"},{"id":"K3","threat_id":"H3","kind":"FRESHNESS","expected":"REJECT"},{"id":"K4","threat_id":"H4","kind":"DEBUG_LOCK","expected":"LOCKED"},{"id":"K5","threat_id":"H5","kind":"INTEGRITY","expected":"REJECT"},{"id":"K6","threat_id":"H6","kind":"INPUT_RANGE","expected":"REJECT"}],"warnings":["Synthetic review prompts only. No confirmed vulnerabilities."]}
+
+results.json
+{"version":"1.0","results":[{"case_id":"K1","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K2","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K3","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K4","actual":"LOCKED","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K5","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0},{"case_id":"K6","actual":"REJECT","status":"PASS","evidence":"MOCK only. No test executed.","duration_ms":0}]}
+
+demo.c
+// Fictional declarations and no-op implementations. Parse as text only.
+#include <stdint.h>
+void can_speed(uint16_t speed) { (void)speed; }
+void uart_status(uint8_t status) { (void)status; }
+
+START HERE
+After Phase 0 is complete, start milestone 1 only. Include the expected two parser records. Give short notes on what I should understand for the judges. Continue to the next milestone when I confirm the current check passed. Keep a running progress line showing the current milestone out of 9, changed files and the next test.
