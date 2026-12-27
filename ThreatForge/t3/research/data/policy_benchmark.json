@@ -1,0 +1,516 @@
+[
+  {
+    "example": "speed",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "speed",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": "sensor"
+    }
+  },
+  {
+    "example": "renamed",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "renamed",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "review",
+    "expected": {
+      "X": "sensor"
+    }
+  },
+  {
+    "example": "no link",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "no link",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "unmatched",
+    "expected": {
+      "X": "sensor"
+    }
+  },
+  {
+    "example": "no field",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "no field",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": null
+    }
+  },
+  {
+    "example": "unknown",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "unknown",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": null
+    }
+  },
+  {
+    "example": "wrong end",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Panel"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "wrong end",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": null
+    }
+  },
+  {
+    "example": "status",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Debug Console"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "status",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "status"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": "debug"
+    }
+  },
+  {
+    "example": "new caption",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Debug Console"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "new caption",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": null,
+          "fields": [
+            "status"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "review",
+    "expected": {
+      "X": "debug"
+    }
+  },
+  {
+    "example": "offline",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Debug Console"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "offline",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": null,
+          "fields": [
+            "status"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "unmatched",
+    "expected": {
+      "X": "debug"
+    }
+  },
+  {
+    "example": "wrong sender",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Display"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "wrong sender",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": null,
+          "fields": [
+            "status"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": null
+    }
+  },
+  {
+    "example": "different field",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Debug Console"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "different field",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": null,
+          "fields": [
+            "level"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": null
+    }
+  },
+  {
+    "example": "different protocol",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Debug Console"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "different protocol",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "status"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": null
+    }
+  },
+  {
+    "example": "duplicate labels",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "X",
+          "name": "Reading",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "Y",
+          "name": "Reading",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "X": "sensor",
+      "Y": "sensor"
+    }
+  },
+  {
+    "example": "reversed labels",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Sensor ECU"
+        },
+        {
+          "id": "To",
+          "name": "Gateway ECU"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "Y",
+          "name": "Reading",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "X",
+          "name": "Reading",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "speed"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "status": "matched",
+    "expected": {
+      "Y": "sensor",
+      "X": "sensor"
+    }
+  }
+]

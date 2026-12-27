@@ -1,0 +1,2056 @@
+[
+  {
+    "scenario": "D1",
+    "architecture": "D1-Comfort",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Comfort Panel"
+        },
+        {
+          "id": "To",
+          "name": "Comfort Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U609",
+          "name": "can_air_quality",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "quality"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U569",
+          "name": "internal_seat_position",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "short",
+          "fields": [
+            "position"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U737",
+          "name": "can_cabin_temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U267",
+          "name": "uart_fan_level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "level"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U184",
+          "name": "uart_vent_angle",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "angle"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_vent_angle(float angle) {}\nvoid draw_icon(char symbol) {}\nvoid can_cabin_temperature(float degrees) {}\nvoid uart_fan_level(int level) {}\nvoid internal_seat_position(short position) {}\nvoid can_air_quality(int quality) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Lighting",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Lighting Panel"
+        },
+        {
+          "id": "To",
+          "name": "Lighting Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U367",
+          "name": "uart_display_brightness",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "brightness"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U742",
+          "name": "can_ambient_light",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "lux"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U214",
+          "name": "uart_accent_colour",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "short",
+          "fields": [
+            "hue"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U278",
+          "name": "internal_reading_lamp",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "enabled"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U912",
+          "name": "can_night_mode",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "active"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_reading_lamp(int enabled) {}\nvoid can_ambient_light(float lux) {}\nvoid uart_display_brightness(int brightness) {}\nvoid draw_icon(char symbol) {}\nvoid can_night_mode(int active) {}\nvoid uart_accent_colour(short hue) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Audio",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Audio Panel"
+        },
+        {
+          "id": "To",
+          "name": "Audio Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U977",
+          "name": "can_speaker_balance",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "balance"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U680",
+          "name": "uart_play_time",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "seconds"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U884",
+          "name": "can_music_volume",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "short",
+          "fields": [
+            "gain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U861",
+          "name": "internal_track_title",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "char",
+          "fields": [
+            "title"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U935",
+          "name": "uart_radio_station",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "station"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_music_volume(short gain) {}\nvoid uart_play_time(int seconds) {}\nvoid internal_track_title(char title) {}\nvoid draw_icon(char symbol) {}\nvoid uart_radio_station(int station) {}\nvoid can_speaker_balance(float balance) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Garden",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Garden Panel"
+        },
+        {
+          "id": "To",
+          "name": "Garden Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U316",
+          "name": "internal_plant_moisture",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "float",
+          "fields": [
+            "moisture"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U630",
+          "name": "uart_outside_temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U215",
+          "name": "can_rain_level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "rain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U770",
+          "name": "can_battery_percentage",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "percent"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U772",
+          "name": "internal_sun_hours",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "hours"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_plant_moisture(float moisture) {}\nvoid draw_icon(char symbol) {}\nvoid uart_outside_temperature(float degrees) {}\nvoid can_rain_level(float rain) {}\nvoid internal_sun_hours(int hours) {}\nvoid can_battery_percentage(int percent) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Comfort",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Comfort Panel"
+        },
+        {
+          "id": "To",
+          "name": "Comfort Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U807",
+          "name": "UART-vent/angle",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "angle"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U707",
+          "name": "uartFanLevel",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "level"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U443",
+          "name": "CAN cabin temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U894",
+          "name": "InternalSeatPosition",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "short",
+          "fields": [
+            "position"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U498",
+          "name": "CANAirQuality",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "quality"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_vent_angle(float angle) {}\nvoid internal_seat_position(short position) {}\nvoid draw_icon(char symbol) {}\nvoid can_cabin_temperature(float degrees) {}\nvoid canAirQuality(int quality) {}\nvoid uart_fan_level(int level) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Lighting",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Lighting Panel"
+        },
+        {
+          "id": "To",
+          "name": "Lighting Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U154",
+          "name": "CAN-night/mode",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "active"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U125",
+          "name": "InternalReadingLamp",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "enabled"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U300",
+          "name": "UARTAccentColour",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "short",
+          "fields": [
+            "hue"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U896",
+          "name": "UART display brightness",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "brightness"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U882",
+          "name": "canAmbientLight",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "lux"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_display_brightness(int brightness) {}\nvoid internal_reading_lamp(int enabled) {}\nvoid draw_icon(char symbol) {}\nvoid uartAccentColour(short hue) {}\nvoid can_night_mode(int active) {}\nvoid can_ambient_light(float lux) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Audio",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Audio Panel"
+        },
+        {
+          "id": "To",
+          "name": "Audio Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U946",
+          "name": "UART-play/time",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "seconds"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U446",
+          "name": "CAN music volume",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "short",
+          "fields": [
+            "gain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U323",
+          "name": "UartRadioStation",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "station"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U855",
+          "name": "CANSpeakerBalance",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "balance"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U597",
+          "name": "internalTrackTitle",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "char",
+          "fields": [
+            "title"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_track_title(char title) {}\nvoid draw_icon(char symbol) {}\nvoid uart_radio_station(int station) {}\nvoid can_music_volume(short gain) {}\nvoid uart_play_time(int seconds) {}\nvoid canSpeakerBalance(float balance) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Garden",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Garden Panel"
+        },
+        {
+          "id": "To",
+          "name": "Garden Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U263",
+          "name": "canBatteryPercentage",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "percent"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U936",
+          "name": "INTERNAL-sun/hours",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "hours"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U782",
+          "name": "UartOutsideTemperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U777",
+          "name": "CANRainLevel",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "rain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U123",
+          "name": "INTERNAL plant moisture",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "float",
+          "fields": [
+            "moisture"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_plant_moisture(float moisture) {}\nvoid internal_sun_hours(int hours) {}\nvoid can_battery_percentage(int percent) {}\nvoid draw_icon(char symbol) {}\nvoid uart_outside_temperature(float degrees) {}\nvoid canRainLevel(float rain) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Comfort",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Comfort Panel"
+        },
+        {
+          "id": "To",
+          "name": "Comfort Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U404",
+          "name": "Vent Angle",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "angle"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U181",
+          "name": "Fan Level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "level"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U129",
+          "name": "Cabin Temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U244",
+          "name": "Air Quality",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "quality"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U495",
+          "name": "Seat Position",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "short",
+          "fields": [
+            "position"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void draw_icon(char symbol) {}\nvoid internal_chair_offset(short position) {}\nvoid uart_louver_tilt(float angle) {}\nvoid can_room_temp(float degrees) {}\nvoid blower_step(int level) {}\nvoid purity_index(int quality) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Lighting",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Lighting Panel"
+        },
+        {
+          "id": "To",
+          "name": "Lighting Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U438",
+          "name": "Ambient Light",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "lux"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U988",
+          "name": "Night Mode",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "active"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U411",
+          "name": "Reading Lamp",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "enabled"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U780",
+          "name": "Accent Colour",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "short",
+          "fields": [
+            "hue"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U499",
+          "name": "Display Brightness",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "brightness"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_panel_light(int brightness) {}\nvoid can_dusk_theme(int active) {}\nvoid draw_icon(char symbol) {}\nvoid internal_book_led(int enabled) {}\nvoid trim_hue(short hue) {}\nvoid surround_glow(float lux) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Audio",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Audio Panel"
+        },
+        {
+          "id": "To",
+          "name": "Audio Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U282",
+          "name": "Track Title",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "char",
+          "fields": [
+            "title"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U705",
+          "name": "Play Time",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "seconds"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U534",
+          "name": "Speaker Balance",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "balance"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U368",
+          "name": "Radio Station",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "station"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U837",
+          "name": "Music Volume",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "short",
+          "fields": [
+            "gain"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_sound_gain(short gain) {}\nvoid uart_elapsed_secs(int seconds) {}\nvoid stereo_pan(float balance) {}\nvoid uart_tuner_preset(int station) {}\nvoid song_name(char title) {}\nvoid draw_icon(char symbol) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Garden",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Garden Panel"
+        },
+        {
+          "id": "To",
+          "name": "Garden Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U120",
+          "name": "Rain Level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "rain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U416",
+          "name": "Plant Moisture",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "float",
+          "fields": [
+            "moisture"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U819",
+          "name": "Sun Hours",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "hours"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U181",
+          "name": "Outside Temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U650",
+          "name": "Battery Percentage",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "percent"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_daylight_duration(int hours) {}\nvoid internal_soil_water(float moisture) {}\nvoid charge_pct(int percent) {}\nvoid uart_outdoor_temp(float degrees) {}\nvoid draw_icon(char symbol) {}\nvoid drizzle_amt(float rain) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Comfort",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Comfort Panel"
+        },
+        {
+          "id": "To",
+          "name": "Comfort Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U561",
+          "name": "can cabin temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U672",
+          "name": "uart vent angle",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": null,
+          "fields": [],
+          "confidence": null
+        },
+        {
+          "id": "U784",
+          "name": "can air quality",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "quality"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U664",
+          "name": "internal seat position",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "short",
+          "fields": [],
+          "confidence": null
+        },
+        {
+          "id": "U817",
+          "name": "uart fan level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": null,
+          "fields": [
+            "level"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_fan_level(int level) {}\nvoid can_cabin_temperature(float degrees) {}\nvoid can_air_quality(int quality, int unit) {}\nvoid uart_vent_angle(float angle) {}\nvoid internal_seat_position(short position) {}\nvoid draw_icon(char symbol) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Lighting",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Lighting Panel"
+        },
+        {
+          "id": "To",
+          "name": "Lighting Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U932",
+          "name": "internal reading lamp",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [],
+          "confidence": null
+        },
+        {
+          "id": "U582",
+          "name": "uart display brightness",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": "int",
+          "fields": [
+            "brightness"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U292",
+          "name": "can ambient light",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "lux"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U502",
+          "name": "uart accent colour",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "short",
+          "fields": [
+            "hue"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U723",
+          "name": "can night mode",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": null,
+          "fields": [],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_reading_lamp(int enabled) {}\nvoid uart_accent_colour(short hue, short unit) {}\nvoid can_ambient_light(float lux) {}\nvoid draw_icon(char symbol) {}\nvoid uart_display_brightness(int brightness) {}\nvoid can_night_mode(int active) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Audio",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Audio Panel"
+        },
+        {
+          "id": "To",
+          "name": "Audio Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U997",
+          "name": "can speaker balance",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "balance"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U418",
+          "name": "uart radio station",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [],
+          "confidence": null
+        },
+        {
+          "id": "U453",
+          "name": "internal track title",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": null,
+          "fields": [
+            "title"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U523",
+          "name": "can music volume",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": "short",
+          "fields": [
+            "gain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U995",
+          "name": "uart play time",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": null,
+          "fields": [],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_radio_station(int station) {}\nvoid draw_icon(char symbol) {}\nvoid can_speaker_balance(float balance, float unit) {}\nvoid uart_play_time(int seconds) {}\nvoid can_music_volume(short gain) {}\nvoid internal_track_title(char title) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Garden",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Garden Panel"
+        },
+        {
+          "id": "To",
+          "name": "Garden Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U263",
+          "name": "uart outside temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [],
+          "confidence": null
+        },
+        {
+          "id": "U817",
+          "name": "can rain level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "rain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U435",
+          "name": "internal plant moisture",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": "float",
+          "fields": [
+            "moisture"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U655",
+          "name": "internal sun hours",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UNKNOWN",
+          "data_type": null,
+          "fields": [],
+          "confidence": null
+        },
+        {
+          "id": "U254",
+          "name": "can battery percentage",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": null,
+          "fields": [
+            "percent"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void internal_plant_moisture(float moisture) {}\nvoid can_battery_percentage(int percent) {}\nvoid can_rain_level(float rain, float unit) {}\nvoid internal_sun_hours(int hours) {}\nvoid draw_icon(char symbol) {}\nvoid uart_outside_temperature(float degrees) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Comfort",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Comfort Panel"
+        },
+        {
+          "id": "To",
+          "name": "Comfort Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U699",
+          "name": "CAN comfort display rear",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U303",
+          "name": "CAN comfort display",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U530",
+          "name": "CAN comfort level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value",
+            "left"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U447",
+          "name": "CAN comfort level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value",
+            "right"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U656",
+          "name": "CAN comfort centre",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value",
+            "centre"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_comfort_level_left(int value, int left) {}\nvoid can_comfort_level(int value) {}\nvoid can_comfort_centre(int value, int centre) {}\nvoid can_comfort_front(int value, int front) {}\nvoid can_comfort_level_right(int value, int right) {}\nvoid can_comfort_display_rear(int value, int rear) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Lighting",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Lighting Panel"
+        },
+        {
+          "id": "To",
+          "name": "Lighting Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U582",
+          "name": "CAN lighting display rear",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U460",
+          "name": "CAN lighting level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U197",
+          "name": "CAN lighting level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U562",
+          "name": "CAN lighting display",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U309",
+          "name": "CAN lighting centre",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_lighting_display_rear(int value, int rear) {}\nvoid can_lighting_level_left(int value, int left) {}\nvoid can_lighting_front(int value, int front) {}\nvoid can_lighting_level_right(int value, int right) {}\nvoid can_lighting_level(int value) {}\nvoid can_lighting_centre(int value, int centre) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Audio",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Audio Panel"
+        },
+        {
+          "id": "To",
+          "name": "Audio Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U310",
+          "name": "CAN audio display",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U982",
+          "name": "CAN audio level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value",
+            "right"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U703",
+          "name": "CAN audio centre",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value",
+            "centre"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U723",
+          "name": "CAN audio level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value",
+            "left"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U223",
+          "name": "CAN audio display rear",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_audio_level(int value) {}\nvoid can_audio_level_left(int value, int left) {}\nvoid can_audio_level_right(int value, int right) {}\nvoid can_audio_centre(int value, int centre) {}\nvoid can_audio_front(int value, int front) {}\nvoid can_audio_display_rear(int value, int rear) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Garden",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Garden Panel"
+        },
+        {
+          "id": "To",
+          "name": "Garden Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U654",
+          "name": "CAN garden level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U595",
+          "name": "CAN garden centre",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U414",
+          "name": "CAN garden display rear",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U278",
+          "name": "CAN garden level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U834",
+          "name": "CAN garden display",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "value"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_garden_centre(int value, int centre) {}\nvoid can_garden_level(int value) {}\nvoid can_garden_display_rear(int value, int rear) {}\nvoid can_garden_level_right(int value, int right) {}\nvoid can_garden_level_left(int value, int left) {}\nvoid can_garden_front(int value, int front) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Comfort",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Comfort Panel"
+        },
+        {
+          "id": "To",
+          "name": "Comfort Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U658",
+          "name": "uart vent angle",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "angle"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U569",
+          "name": "can air quality",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "quality"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U565",
+          "name": "can cabin temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U718",
+          "name": "uart fan level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "level"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U748",
+          "name": "internal seat position",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "short",
+          "fields": [
+            "position"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void can_cabin_temperature(float degrees) {}\nvoid draw_icon(char symbol) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Lighting",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Lighting Panel"
+        },
+        {
+          "id": "To",
+          "name": "Lighting Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U710",
+          "name": "can night mode",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "active"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U161",
+          "name": "internal reading lamp",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "enabled"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U195",
+          "name": "uart accent colour",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "short",
+          "fields": [
+            "hue"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U928",
+          "name": "uart display brightness",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "brightness"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U963",
+          "name": "can ambient light",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "lux"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void draw_icon(char symbol) {}\nvoid internal_clock(long ticks) {}\nvoid uart_theme(int index) {}\nvoid can_ambient_light(float lux) {}\nvoid can_panel(float scale) {}\nvoid uart_display_brightness(int brightness) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Audio",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Audio Panel"
+        },
+        {
+          "id": "To",
+          "name": "Audio Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U795",
+          "name": "uart play time",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "seconds"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U224",
+          "name": "internal track title",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "char",
+          "fields": [
+            "title"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U728",
+          "name": "can music volume",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "short",
+          "fields": [
+            "gain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U255",
+          "name": "uart radio station",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "int",
+          "fields": [
+            "station"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U726",
+          "name": "can speaker balance",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "balance"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void draw_icon(char symbol) {}\nvoid uart_radio_station(int station) {}\nvoid internal_track_title(char title) {}\nvoid can_music_volume(short gain) {}\n"
+      }
+    ]
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Garden",
+    "design": {
+      "version": "1.0",
+      "warnings": [],
+      "components": [
+        {
+          "id": "From",
+          "name": "Garden Panel"
+        },
+        {
+          "id": "To",
+          "name": "Garden Display"
+        }
+      ],
+      "interfaces": [
+        {
+          "id": "U113",
+          "name": "internal plant moisture",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "float",
+          "fields": [
+            "moisture"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U380",
+          "name": "internal sun hours",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "INTERNAL",
+          "data_type": "int",
+          "fields": [
+            "hours"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U106",
+          "name": "can rain level",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "float",
+          "fields": [
+            "rain"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U260",
+          "name": "uart outside temperature",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "UART",
+          "data_type": "float",
+          "fields": [
+            "degrees"
+          ],
+          "confidence": null
+        },
+        {
+          "id": "U295",
+          "name": "can battery percentage",
+          "source_id": "From",
+          "target_id": "To",
+          "protocol": "CAN",
+          "data_type": "int",
+          "fields": [
+            "percent"
+          ],
+          "confidence": null
+        }
+      ]
+    },
+    "sources": [
+      {
+        "filename": "screen.c",
+        "text": "void uart_outside_temperature(float degrees) {}\nvoid can_panel(float scale) {}\nvoid can_rain_level(float rain) {}\nvoid internal_plant_moisture(float moisture) {}\nvoid draw_icon(char symbol) {}\nvoid can_battery_percentage(int percent) {}\nvoid uart_theme(int index) {}\n"
+      }
+    ]
+  }
+]
