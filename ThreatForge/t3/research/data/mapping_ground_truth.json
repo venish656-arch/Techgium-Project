@@ -1,0 +1,962 @@
+[
+  {
+    "scenario": "D1",
+    "architecture": "D1-Comfort",
+    "interface": "U737",
+    "target": "screen.c:can_cabin_temperature",
+    "justification": "Displays cabin temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Comfort",
+    "interface": "U267",
+    "target": "screen.c:uart_fan_level",
+    "justification": "Displays fan level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Comfort",
+    "interface": "U569",
+    "target": "screen.c:internal_seat_position",
+    "justification": "Displays seat position",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Comfort",
+    "interface": "U609",
+    "target": "screen.c:can_air_quality",
+    "justification": "Displays air quality",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Comfort",
+    "interface": "U184",
+    "target": "screen.c:uart_vent_angle",
+    "justification": "Displays vent angle",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Lighting",
+    "interface": "U367",
+    "target": "screen.c:uart_display_brightness",
+    "justification": "Displays display brightness",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Lighting",
+    "interface": "U742",
+    "target": "screen.c:can_ambient_light",
+    "justification": "Displays ambient light",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Lighting",
+    "interface": "U278",
+    "target": "screen.c:internal_reading_lamp",
+    "justification": "Displays reading lamp",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Lighting",
+    "interface": "U214",
+    "target": "screen.c:uart_accent_colour",
+    "justification": "Displays accent colour",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Lighting",
+    "interface": "U912",
+    "target": "screen.c:can_night_mode",
+    "justification": "Displays night mode",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Audio",
+    "interface": "U884",
+    "target": "screen.c:can_music_volume",
+    "justification": "Displays music volume",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Audio",
+    "interface": "U861",
+    "target": "screen.c:internal_track_title",
+    "justification": "Displays track title",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Audio",
+    "interface": "U935",
+    "target": "screen.c:uart_radio_station",
+    "justification": "Displays radio station",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Audio",
+    "interface": "U977",
+    "target": "screen.c:can_speaker_balance",
+    "justification": "Displays speaker balance",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Audio",
+    "interface": "U680",
+    "target": "screen.c:uart_play_time",
+    "justification": "Displays play time",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Garden",
+    "interface": "U316",
+    "target": "screen.c:internal_plant_moisture",
+    "justification": "Displays plant moisture",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Garden",
+    "interface": "U770",
+    "target": "screen.c:can_battery_percentage",
+    "justification": "Displays battery percentage",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Garden",
+    "interface": "U630",
+    "target": "screen.c:uart_outside_temperature",
+    "justification": "Displays outside temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Garden",
+    "interface": "U215",
+    "target": "screen.c:can_rain_level",
+    "justification": "Displays rain level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D1",
+    "architecture": "D1-Garden",
+    "interface": "U772",
+    "target": "screen.c:internal_sun_hours",
+    "justification": "Displays sun hours",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Comfort",
+    "interface": "U443",
+    "target": "screen.c:can_cabin_temperature",
+    "justification": "Displays cabin temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Comfort",
+    "interface": "U707",
+    "target": "screen.c:uart_fan_level",
+    "justification": "Displays fan level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Comfort",
+    "interface": "U894",
+    "target": "screen.c:internal_seat_position",
+    "justification": "Displays seat position",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Comfort",
+    "interface": "U498",
+    "target": "screen.c:canAirQuality",
+    "justification": "Displays air quality",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Comfort",
+    "interface": "U807",
+    "target": "screen.c:uart_vent_angle",
+    "justification": "Displays vent angle",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Lighting",
+    "interface": "U896",
+    "target": "screen.c:uart_display_brightness",
+    "justification": "Displays display brightness",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Lighting",
+    "interface": "U882",
+    "target": "screen.c:can_ambient_light",
+    "justification": "Displays ambient light",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Lighting",
+    "interface": "U125",
+    "target": "screen.c:internal_reading_lamp",
+    "justification": "Displays reading lamp",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Lighting",
+    "interface": "U300",
+    "target": "screen.c:uartAccentColour",
+    "justification": "Displays accent colour",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Lighting",
+    "interface": "U154",
+    "target": "screen.c:can_night_mode",
+    "justification": "Displays night mode",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Audio",
+    "interface": "U446",
+    "target": "screen.c:can_music_volume",
+    "justification": "Displays music volume",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Audio",
+    "interface": "U597",
+    "target": "screen.c:internal_track_title",
+    "justification": "Displays track title",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Audio",
+    "interface": "U323",
+    "target": "screen.c:uart_radio_station",
+    "justification": "Displays radio station",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Audio",
+    "interface": "U855",
+    "target": "screen.c:canSpeakerBalance",
+    "justification": "Displays speaker balance",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Audio",
+    "interface": "U946",
+    "target": "screen.c:uart_play_time",
+    "justification": "Displays play time",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Garden",
+    "interface": "U123",
+    "target": "screen.c:internal_plant_moisture",
+    "justification": "Displays plant moisture",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Garden",
+    "interface": "U263",
+    "target": "screen.c:can_battery_percentage",
+    "justification": "Displays battery percentage",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Garden",
+    "interface": "U782",
+    "target": "screen.c:uart_outside_temperature",
+    "justification": "Displays outside temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Garden",
+    "interface": "U777",
+    "target": "screen.c:canRainLevel",
+    "justification": "Displays rain level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D2",
+    "architecture": "D2-Garden",
+    "interface": "U936",
+    "target": "screen.c:internal_sun_hours",
+    "justification": "Displays sun hours",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Comfort",
+    "interface": "U129",
+    "target": "screen.c:can_room_temp",
+    "justification": "Displays cabin temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Comfort",
+    "interface": "U181",
+    "target": "screen.c:blower_step",
+    "justification": "Displays fan level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Comfort",
+    "interface": "U495",
+    "target": "screen.c:internal_chair_offset",
+    "justification": "Displays seat position",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Comfort",
+    "interface": "U244",
+    "target": "screen.c:purity_index",
+    "justification": "Displays air quality",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Comfort",
+    "interface": "U404",
+    "target": "screen.c:uart_louver_tilt",
+    "justification": "Displays vent angle",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Lighting",
+    "interface": "U499",
+    "target": "screen.c:uart_panel_light",
+    "justification": "Displays display brightness",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Lighting",
+    "interface": "U438",
+    "target": "screen.c:surround_glow",
+    "justification": "Displays ambient light",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Lighting",
+    "interface": "U411",
+    "target": "screen.c:internal_book_led",
+    "justification": "Displays reading lamp",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Lighting",
+    "interface": "U780",
+    "target": "screen.c:trim_hue",
+    "justification": "Displays accent colour",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Lighting",
+    "interface": "U988",
+    "target": "screen.c:can_dusk_theme",
+    "justification": "Displays night mode",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Audio",
+    "interface": "U837",
+    "target": "screen.c:can_sound_gain",
+    "justification": "Displays music volume",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Audio",
+    "interface": "U282",
+    "target": "screen.c:song_name",
+    "justification": "Displays track title",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Audio",
+    "interface": "U368",
+    "target": "screen.c:uart_tuner_preset",
+    "justification": "Displays radio station",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Audio",
+    "interface": "U534",
+    "target": "screen.c:stereo_pan",
+    "justification": "Displays speaker balance",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Audio",
+    "interface": "U705",
+    "target": "screen.c:uart_elapsed_secs",
+    "justification": "Displays play time",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Garden",
+    "interface": "U416",
+    "target": "screen.c:internal_soil_water",
+    "justification": "Displays plant moisture",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Garden",
+    "interface": "U650",
+    "target": "screen.c:charge_pct",
+    "justification": "Displays battery percentage",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Garden",
+    "interface": "U181",
+    "target": "screen.c:uart_outdoor_temp",
+    "justification": "Displays outside temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Garden",
+    "interface": "U120",
+    "target": "screen.c:drizzle_amt",
+    "justification": "Displays rain level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D3",
+    "architecture": "D3-Garden",
+    "interface": "U819",
+    "target": "screen.c:internal_daylight_duration",
+    "justification": "Displays sun hours",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Comfort",
+    "interface": "U561",
+    "target": "screen.c:can_cabin_temperature",
+    "justification": "Displays cabin temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Comfort",
+    "interface": "U817",
+    "target": "screen.c:uart_fan_level",
+    "justification": "Displays fan level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Comfort",
+    "interface": "U664",
+    "target": "screen.c:internal_seat_position",
+    "justification": "Displays seat position",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Comfort",
+    "interface": "U784",
+    "target": "screen.c:can_air_quality",
+    "justification": "Displays air quality",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Comfort",
+    "interface": "U672",
+    "target": "screen.c:uart_vent_angle",
+    "justification": "Displays vent angle",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Lighting",
+    "interface": "U582",
+    "target": "screen.c:uart_display_brightness",
+    "justification": "Displays display brightness",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Lighting",
+    "interface": "U292",
+    "target": "screen.c:can_ambient_light",
+    "justification": "Displays ambient light",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Lighting",
+    "interface": "U932",
+    "target": "screen.c:internal_reading_lamp",
+    "justification": "Displays reading lamp",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Lighting",
+    "interface": "U502",
+    "target": "screen.c:uart_accent_colour",
+    "justification": "Displays accent colour",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Lighting",
+    "interface": "U723",
+    "target": "screen.c:can_night_mode",
+    "justification": "Displays night mode",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Audio",
+    "interface": "U523",
+    "target": "screen.c:can_music_volume",
+    "justification": "Displays music volume",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Audio",
+    "interface": "U453",
+    "target": "screen.c:internal_track_title",
+    "justification": "Displays track title",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Audio",
+    "interface": "U418",
+    "target": "screen.c:uart_radio_station",
+    "justification": "Displays radio station",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Audio",
+    "interface": "U997",
+    "target": "screen.c:can_speaker_balance",
+    "justification": "Displays speaker balance",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Audio",
+    "interface": "U995",
+    "target": "screen.c:uart_play_time",
+    "justification": "Displays play time",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Garden",
+    "interface": "U435",
+    "target": "screen.c:internal_plant_moisture",
+    "justification": "Displays plant moisture",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Garden",
+    "interface": "U254",
+    "target": "screen.c:can_battery_percentage",
+    "justification": "Displays battery percentage",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Garden",
+    "interface": "U263",
+    "target": "screen.c:uart_outside_temperature",
+    "justification": "Displays outside temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Garden",
+    "interface": "U817",
+    "target": "screen.c:can_rain_level",
+    "justification": "Displays rain level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D4",
+    "architecture": "D4-Garden",
+    "interface": "U655",
+    "target": "screen.c:internal_sun_hours",
+    "justification": "Displays sun hours",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Comfort",
+    "interface": "U530",
+    "target": "screen.c:can_comfort_level_left",
+    "justification": "Displays left Comfort control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Comfort",
+    "interface": "U447",
+    "target": "screen.c:can_comfort_level_right",
+    "justification": "Displays right Comfort control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Comfort",
+    "interface": "U303",
+    "target": "screen.c:can_comfort_front",
+    "justification": "Displays front Comfort control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Comfort",
+    "interface": "U699",
+    "target": "screen.c:can_comfort_display_rear",
+    "justification": "Displays rear Comfort control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Comfort",
+    "interface": "U656",
+    "target": "screen.c:can_comfort_centre",
+    "justification": "Displays centre Comfort control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Lighting",
+    "interface": "U460",
+    "target": "screen.c:can_lighting_level_left",
+    "justification": "Displays left Lighting control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Lighting",
+    "interface": "U197",
+    "target": "screen.c:can_lighting_level_right",
+    "justification": "Displays right Lighting control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Lighting",
+    "interface": "U562",
+    "target": "screen.c:can_lighting_front",
+    "justification": "Displays front Lighting control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Lighting",
+    "interface": "U582",
+    "target": "screen.c:can_lighting_display_rear",
+    "justification": "Displays rear Lighting control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Lighting",
+    "interface": "U309",
+    "target": "screen.c:can_lighting_centre",
+    "justification": "Displays centre Lighting control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Audio",
+    "interface": "U723",
+    "target": "screen.c:can_audio_level_left",
+    "justification": "Displays left Audio control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Audio",
+    "interface": "U982",
+    "target": "screen.c:can_audio_level_right",
+    "justification": "Displays right Audio control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Audio",
+    "interface": "U310",
+    "target": "screen.c:can_audio_front",
+    "justification": "Displays front Audio control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Audio",
+    "interface": "U223",
+    "target": "screen.c:can_audio_display_rear",
+    "justification": "Displays rear Audio control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Audio",
+    "interface": "U703",
+    "target": "screen.c:can_audio_centre",
+    "justification": "Displays centre Audio control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Garden",
+    "interface": "U654",
+    "target": "screen.c:can_garden_level_left",
+    "justification": "Displays left Garden control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Garden",
+    "interface": "U278",
+    "target": "screen.c:can_garden_level_right",
+    "justification": "Displays right Garden control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Garden",
+    "interface": "U834",
+    "target": "screen.c:can_garden_front",
+    "justification": "Displays front Garden control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Garden",
+    "interface": "U414",
+    "target": "screen.c:can_garden_display_rear",
+    "justification": "Displays rear Garden control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D5",
+    "architecture": "D5-Garden",
+    "interface": "U595",
+    "target": "screen.c:can_garden_centre",
+    "justification": "Displays centre Garden control assigned by the synthetic layout",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Comfort",
+    "interface": "U565",
+    "target": "screen.c:can_cabin_temperature",
+    "justification": "Displays cabin temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Comfort",
+    "interface": "U718",
+    "target": null,
+    "justification": "No handler supplied for fan level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Comfort",
+    "interface": "U748",
+    "target": null,
+    "justification": "No handler supplied for seat position",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Comfort",
+    "interface": "U569",
+    "target": null,
+    "justification": "No handler supplied for air quality",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Comfort",
+    "interface": "U658",
+    "target": null,
+    "justification": "No handler supplied for vent angle",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Lighting",
+    "interface": "U928",
+    "target": "screen.c:uart_display_brightness",
+    "justification": "Displays display brightness",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Lighting",
+    "interface": "U963",
+    "target": "screen.c:can_ambient_light",
+    "justification": "Displays ambient light",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Lighting",
+    "interface": "U161",
+    "target": null,
+    "justification": "No handler supplied for reading lamp",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Lighting",
+    "interface": "U195",
+    "target": null,
+    "justification": "No handler supplied for accent colour",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Lighting",
+    "interface": "U710",
+    "target": null,
+    "justification": "No handler supplied for night mode",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Audio",
+    "interface": "U728",
+    "target": "screen.c:can_music_volume",
+    "justification": "Displays music volume",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Audio",
+    "interface": "U224",
+    "target": "screen.c:internal_track_title",
+    "justification": "Displays track title",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Audio",
+    "interface": "U255",
+    "target": "screen.c:uart_radio_station",
+    "justification": "Displays radio station",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Audio",
+    "interface": "U726",
+    "target": null,
+    "justification": "No handler supplied for speaker balance",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Audio",
+    "interface": "U795",
+    "target": null,
+    "justification": "No handler supplied for play time",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Garden",
+    "interface": "U113",
+    "target": "screen.c:internal_plant_moisture",
+    "justification": "Displays plant moisture",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Garden",
+    "interface": "U295",
+    "target": "screen.c:can_battery_percentage",
+    "justification": "Displays battery percentage",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Garden",
+    "interface": "U260",
+    "target": "screen.c:uart_outside_temperature",
+    "justification": "Displays outside temperature",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Garden",
+    "interface": "U106",
+    "target": "screen.c:can_rain_level",
+    "justification": "Displays rain level",
+    "provenance": "Codex synthetic v1, no human review"
+  },
+  {
+    "scenario": "D6",
+    "architecture": "D6-Garden",
+    "interface": "U380",
+    "target": null,
+    "justification": "No handler supplied for sun hours",
+    "provenance": "Codex synthetic v1, no human review"
+  }
+]
