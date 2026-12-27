@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>ThreatForge • Defensive Policy Lab</title><style>__CSS__</style></head>
+<body>
+<header>
+<svg width="38" height="42" viewBox="0 0 36 38" aria-hidden="true"><path fill="#61dfce" d="M2 3L18 0 34 3V19L18 37 2 19Z"/><path fill="#102a43" d="M8 9H28V14H21V24L18 28 15 24V14H8Z"/></svg>
+<strong>ThreatForge<small>TECHgium · PID 07300</small></strong>
+<div class="brand"><b>Defensive Policy Lab</b><small>Explainable decisions for a fictional ECU model</small></div>
+<div class="tags"><span>Offline</span><span>Synthetic model</span><span>Policy observations</span><span>Verdicts pending M7</span></div>
+</header>
+<nav><button>Policy Overview</button><button>Decision Inspector</button><button>Scenario Comparison</button><button>Coverage and Evidence</button><small>T4 adapter · mock</small></nav>
+<div class="tools"><label>Scenario <select id="scenario"></select></label><code id="state"></code><span id="identity"></span>
+<button id="reset">Reset</button><button id="export">Export evidence</button><button id="present" class="primary">Present</button></div>
+<div id="guide" hidden><button id="prev">← Previous</button><b id="caption"></b><button id="next">Next →</button><button id="restart">Restart</button><button id="full">Fullscreen</button></div>
+<main>
+<section id="overview">
+<div class="line"><div><h1>Policy overview</h1><p>Interactive exploration of Python-computed synthetic policy states.</p></div><button id="ordinary">Reset to ordinary scenario</button></div>
+<div id="stats" class="stats"></div><div id="cards"></div>
+<div class="notice"><b>Reading the lab</b> · Each switch selects a fictional Boolean input. Python computed every combination. REJECT describes a rule decision. No enforcement or validation verdict is implied.</div>
+<div class="notice soft" id="bridge"></div>
+</section>
+<section id="inspector" hidden>
+<div class="line"><h1>Decision inspector</h1><select aria-label="Policy" id="policy"></select><div id="flip"></div></div>
+<div class="split"><article><h2 id="rule"></h2><p id="purpose"></p>
+<svg id="diagram" viewBox="0 0 720 238" aria-label="Evaluated decision branch"></svg>
+<h3>Reference truth table</h3><div id="truth"></div></article>
+<article><h2>Why this decision?</h2><div id="why"></div><h3>Model limitations</h3><p id="limits"></p><div class="notice">An observation describes the selected state. M7 will address formal comparisons.</div></article></div>
+</section>
+<section id="comparison" hidden>
+<h1>Compare two profiles</h1><div class="line compare"><label>A <select id="left"></select></label><button id="swap">⇄ Swap</button><label>B <select id="right"></select></label></div>
+<div class="stats" id="difference"></div><article id="pairs"></article>
+<div class="notice">This view compares fictional input conditions. Formal expected-versus-observed validation is scheduled for M7.</div>
+</section>
+<section id="coverage" hidden>
+<div class="line"><h1>Coverage and evidence</h1><div class="tabs"><button id="summary">Coverage</button><button id="isolation">Isolation</button><button id="browse">State records</button></div></div>
+<div id="metrics" class="stats"></div>
+<article id="coveragePanel"><h2>Boolean coverage matrix</h2><p>Counts by input state and agreement with a separately defined reference table.</p><div id="balance"></div></article>
+<article id="isolationPanel" hidden><h2>Which observations changed?</h2><p>Rows identify the input toggled. Columns count changes to each policy outcome.</p><div id="matrix"></div><p id="isotext"></p></article>
+<article id="browsePanel" hidden><div class="line"><input id="query" aria-label="State search" placeholder="Search ID or name"><select id="filter" aria-label="Filter by policy"></select><select id="outcome" aria-label="Filter by outcome"></select><b id="found"></b><button id="filtered">Export filtered CSV</button></div>
+<p>Select a state ID to inspect it in Overview. Outcome filters apply to the selected policy or any policy.</p><div id="records"></div></article>
+<div class="notice" id="repeat"></div><p>Coverage applies to the defined six-Boolean model and does not represent complete automotive security testing.</p>
+</section>
+</main><script id="data" type="application/json">__DATA__</script><script>__JS__</script></body></html>
