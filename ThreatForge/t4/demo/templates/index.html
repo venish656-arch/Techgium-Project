@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>ThreatForge • Virtual ECU Monitor</title><style>__CSS__</style></head><body>
+<header><div class="brand"><svg width="35" height="38" viewBox="0 0 36 38"><path fill="#53decc" d="M2 3L18 0 34 3V19L18 37 2 19Z"/><path fill="#102a43" d="M8 9H28V14H21V24L18 28 15 24V14H8Z"/></svg>
+<b>ThreatForge<small>TECHgium · PID 07300</small></b></div>
+<div class="identity"><strong>Virtual ECU Monitor</strong><small>Offline synthetic communication simulation</small></div>
+<span class="badge">Offline • Synthetic • Virtual</span>
+<select id="scenario" aria-label="Recorded scenario"></select><button id="reset">Reset demo</button><button id="tour">Present</button></header>
+<nav><button>Simulation Overview</button><button>Event Evidence</button><button>Reliability Evaluation</button><span>Defensive validation pending M6–M8</span></nav>
+<div id="guide" hidden><button id="back">← Previous</button><strong id="caption"></strong><button id="ahead">Next →</button><button id="again">Restart tour</button><button id="full">Fullscreen</button></div>
+<div class="controls">
+<strong>Recorded simulation playback</strong><button id="restart">Restart</button><button id="prev" aria-label="Previous event">◀</button>
+<button id="play">Play</button><button id="next" aria-label="Next event">▶</button><button id="end">End</button>
+<select id="jump" aria-label="Jump to reading"></select>
+<select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<progress id="progress"></progress><b id="counter"></b></div>
+<main>
+<section id="overview">
+<div class="row"><h1>Communication path</h1><span id="clock"></span><button id="all">All components</button></div>
+<article id="top"><svg viewBox="0 0 1120 232" role="group" aria-label="Virtual components on a common channel">
+<defs><marker id="tip" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3"><path d="M0 0L6 3L0 6" fill="#2563eb"/></marker></defs>
+<g stroke="#2563eb" stroke-width="2" marker-end="url(#tip)"><path d="M299 80H411"/><path d="M709 80H821"/></g>
+<g text-anchor="middle" fill="#375978" font-size="14"><text x="355" y="60">Reading</text><text x="765" y="60">Forwarded</text></g>
+<path d="M150 150V186M560 150V186M970 150V186M110 186H1010" stroke="#0f766e" stroke-width="4" fill="none"/>
+<g fill="#0f766e"><circle cx="150" cy="186" r="6"/><circle cx="560" cy="186" r="6"/><circle cx="970" cy="186" r="6"/></g>
+<text x="560" y="218" text-anchor="middle" fill="#0f766e" font-weight="600">One shared VirtualBus channel · broadcast within this process</text>
+<g id="nodes"></g><g id="motion"></g></svg></article>
+<div id="observation" class="row"></div>
+<div id="stats" class="stats"></div>
+<div class="grid"><article><h2>Reading comparison <small>Fictional comfort points</small></h2>
+<svg id="readings" viewBox="0 0 680 160"></svg>
+<div class="legend">● Sensor sent <span>◇ Display updated</span> <small>Horizontal axis · reading sequence</small></div></article>
+<article><h2 id="detailTitle">Recent observations</h2><div id="details"></div></article></div></section>
+<section id="evidence" hidden><div class="row"><h1>Event evidence</h1><button id="csv">Events CSV</button><button id="json">Events JSON</button><button id="summary">Summary JSON</button></div>
+<article><div class="row"><select id="component" aria-label="Component filter"></select><select id="seq" aria-label="Reading filter"></select><select id="category" aria-label="Event category"></select><button id="clear">Clear filters</button><small>Timeline through current event · exports include the full run</small></div>
+<div id="eventDetail"></div><div class="scroll"><table><thead><tr><th>Event</th><th>Elapsed ms</th><th>Reading</th><th>Source</th><th>Destination</th><th>Category</th><th>Points</th><th>Description</th></tr></thead><tbody></tbody></table></div></article></section>
+<section id="reliability" hidden><div class="row"><h1>Independent run evaluation</h1><small>Historical measurements · five readings per run</small></div>
+<div id="results" class="stats"></div><article><h2>Scenario duration <small>Milliseconds per independent run · all observations retained</small></h2>
+<svg id="durations" viewBox="0 0 1040 238"></svg><div id="variation"></div></article>
+<p id="limits">Local Python execution includes setup and shutdown. Virtual timings cannot establish physical latency, safety or security.</p></section>
+<footer>Arrows show logical flow. The teal line shows the shared channel. Playback expands time for readability. <span id="run"></span></footer></main>
+<script type="application/json" id="record">__RUNS__</script><script>__JS__</script></body></html>
