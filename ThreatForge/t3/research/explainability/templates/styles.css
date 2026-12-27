@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+:root{--ink:#102a43;--muted:#50667d;--line:#dce4ec;--blue:#2059ce;--teal:#0f766e;--amber:#975208}
+body{margin:0;background:#f3f6fa;color:var(--ink);font:14px/1.44 "Segoe UI",sans-serif}
+header,nav,.line,#guide{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,nav,#guide{padding:10px 3vw}
+header{background:#0b1c32;color:white}
+header strong{font-size:19px;line-height:1.15}
+small{display:block;color:var(--muted);font-size:.89em;font-weight:400}
+header small,header .wide{color:#bdd0e4;font-size:12px}
+header select{color:var(--ink);margin-left:auto;max-width:30vw}
+header button{background:#203953;color:white;border-color:#496079}
+#mode{color:#72e1d1}
+nav{background:white;border-bottom:1px solid var(--line);padding-block:0}
+nav button{padding:13px;border:0;border-radius:0;border-bottom:3px solid transparent}
+nav .active{color:var(--blue);border-color:var(--blue)}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #cbd7e3;border-radius:7px;padding:7px 11px;max-width:100%}
+button{cursor:pointer;font-weight:600;transition:.15s}
+button:hover,.active{background:#e7f0ff;color:#144db9}
+button:disabled{opacity:.55;cursor:default}
+.primary,#present{background:var(--blue);color:white;border-color:transparent}
+:focus-visible{outline:3px solid #e69b22;outline-offset:2px}
+main{max-width:1700px;margin:auto;padding:18px 3vw 40px}
+h1,h2,h3,p{margin:0 0 9px}h1{font-size:1.65em;letter-spacing:-.5px}h2{font-size:1.16em}
+p{color:var(--muted)}.spread{justify-content:space-between}.line{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.split{grid-template-columns:minmax(0,2.55fr) minmax(260px,1fr)}
+article,.card{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;box-shadow:0 2px 4px #102a4306;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:9px;margin-bottom:13px}
+.card{padding:12px;border-top:3px solid #84a8dc}
+.card b,.score{display:block;font-size:1.75em;font-variant-numeric:tabular-nums}
+.score{color:var(--blue)}
+.badge{display:inline-block;border-radius:5px;padding:3px 7px;font-size:.89em;font-weight:600;background:#eaf1fc;color:#214da2}
+.matched,.good{background:#dbf5ef;color:#075e56}.review,.warn{background:#fff0d2;color:#844509}
+.unmatched,.bad{background:#fce7e7;color:#952b32}
+.scroll{overflow:auto;margin:8px 0}table{border-collapse:collapse;width:100%;text-align:left;font-size:.94em;font-variant-numeric:tabular-nums}
+td,th{overflow-wrap:normal;min-width:80px;padding:8px;border-bottom:1px solid #e6edf4;vertical-align:middle}
+th{background:#f4f7fb;color:#4a6079;font-weight:600}
+tr:hover{background:#f4f9ff}
+.bar{height:7px;border-radius:4px;overflow:hidden;background:#e3ebf4;display:flex;margin:5px 0}
+.bar i{background:var(--teal);display:block}
+.note,#guide{background:#e3edfe;color:#173f77;padding:12px;border-radius:8px;margin:8px 0}
+#guide{position:sticky;top:0;z-index:4;margin:0;border-radius:0;padding-inline:3vw}
+#guide:empty{display:none}
+#guide strong{flex:1}
+details{margin:9px 0}summary{cursor:pointer;font-weight:600}
+#canvas{width:100%;height:clamp(370px,54vh,660px);background:radial-gradient(#cddae9 .8px,transparent .9px) 0 0/17px 17px;touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:8px}
+#canvas g{cursor:pointer}#canvas g:hover rect,#canvas .picked rect{stroke-width:3}
+.dim{opacity:.38}
+@media(min-width:1550px){body{font-size:16px}.show{font-size:17px}}
+@media(max-height:800px){main{padding-top:10px}article{padding:11px}td,th{padding:5px}#canvas{height:50vh}.card{padding:8px}}
+.chart{width:100%;display:block}
+.toolbar button,.toolbar select,.toolbar input{font-size:.92em;padding:6px 8px}
+.toolbar input{width:145px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px}dt{color:var(--muted)}dd{margin:0;font-weight:600}
+body.show{font-size:16px}.show nav,.show .wide{display:none}.show main{max-width:none}
+@media(max-width:1100px){.wide{display:none}.grid{grid-template-columns:1fr}header select{max-width:55vw}nav{gap:0}main{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

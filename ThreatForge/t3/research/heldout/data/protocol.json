@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "seed": 7304,
+  "ordering": "Seeded shuffle of functions and rows before freeze. Deterministic methods.",
+  "provenance": "Codex-authored inputs and prediction-independent semantic references. No independent human validation.",
+  "methods": {
+    "B1": "raw exact greedy",
+    "B2": "normalized name fuzzy greedy",
+    "B3": "production weighted greedy",
+    "H0": "production weighted Hungarian",
+    "H1": "M1 available weight normalization",
+    "H2": "M2 available normalization with single-feature review",
+    "H3": "equal weight Hungarian"
+  },
+  "features": [
+    "name",
+    "protocol",
+    "data_type",
+    "fields"
+  ],
+  "weights": [
+    0.4,
+    0.3,
+    0.2,
+    0.1
+  ],
+  "equal": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+  ],
+  "eligibility": 0.5,
+  "automatic": 0.75,
+  "missing": "Zero similarity, fixed denominator except H1 and H2 which omit unavailable features. B1/B2 name only.",
+  "primary": "H1 minus H0 decision accuracy including nulls",
+  "secondary": [
+    "automatic precision",
+    "coverage",
+    "pair recall",
+    "F1",
+    "incorrect automatic",
+    "accuracy on incomplete interface metadata"
+  ],
+  "sequence": [
+    "predeclare",
+    "author semantic links and nulls",
+    "freeze LF SHA256",
+    "validate parser and separation",
+    "predict without labels",
+    "join references",
+    "repeat"
+  ],
+  "promotion": false
+}
