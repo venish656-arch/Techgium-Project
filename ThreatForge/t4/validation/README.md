@@ -1,0 +1,3 @@
+# Internal M7 validation
+
+Use t4.validation.validate_plan(plan) for shared Results or engine.detailed(plan) for linked records. The adapter stays mock. Plan revalidation protects IDs and expectations. Each case starts with all true flags. Its one selected flag becomes false except debug lock, which stays true. A matching M6 kind is required. The comparator reads the expected value only after acquisition. ERROR prevents a conclusive verdict. Contextual source links come from the supplied Plan and depend on upstream check_plan. No source is executed. Case durations cover acquisition through evidence preparation, excluding public model serialization. The internal provider boundary is for tests and research only.
