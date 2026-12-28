@@ -1,7 +1,7 @@
 """Deterministic assignment for the team's synthetic interface metadata."""
 
 import re
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from munkres import Munkres
 from rapidfuzz import fuzz
@@ -21,7 +21,10 @@ def normalize_name(name: str | None) -> str:
 
 
 def name_similarity(a: str | None, b: str | None) -> float:
-    left, right = normalize_name(a), normalize_name(b)
+    return _name_ratio(normalize_name(a), normalize_name(b))
+
+
+def _name_ratio(left: str, right: str) -> float:
     return fuzz.ratio(left, right) / 100 if left and right else 0.0
 
 
@@ -32,34 +35,73 @@ def known_equal(a: str | None, b: str | None) -> float:
 
 def field_similarity(a: list[str], b: list[str]) -> float:
     """Jaccard overlap of distinct, nonempty normalized field names."""
-    left = set(map(normalize_name, a)) - {""}
-    right = set(map(normalize_name, b)) - {""}
+    return _overlap(_field_set(a), _field_set(b))
+
+
+def _field_set(fields: list[str]) -> frozenset[str]:
+    return frozenset(filter(None, map(normalize_name, fields)))
+
+
+def _overlap(left: frozenset[str], right: frozenset[str]) -> float:
     return len(left & right) / len(left | right) if left and right else 0.0
 
 
-def features(i: Interface, f: Function) -> dict[str, float]:
-    return dict(name=name_similarity(i.name, f.name),
+class _Prepared(NamedTuple):
+    name: str
+    protocol: str
+    data_type: str | None
+    fields: frozenset[str]
+
+
+def _prepare(item: Interface | Function) -> _Prepared:
+    return _Prepared(normalize_name(item.name), item.protocol, item.data_type, _field_set(item.fields))
+
+
+def _features(i: _Prepared, f: _Prepared) -> dict[str, float]:
+    return dict(name=_name_ratio(i.name, f.name),
                 protocol=known_equal(i.protocol, f.protocol),
                 data_type=known_equal(i.data_type, f.data_type),
-                fields=field_similarity(i.fields, f.fields))
+                fields=_overlap(i.fields, f.fields))
+
+
+def features(i: Interface, f: Function) -> dict[str, float]:
+    return _features(_prepare(i), _prepare(f))
 
 
 def contributions(i: Interface, f: Function) -> dict[str, float]:
     """Weighted terms for explanation only. Round after summing."""
-    values = features(i, f)
+    return _weighted(features(i, f))
+
+
+def _weighted(values: dict[str, float]) -> dict[str, float]:
     weights = dict(name=0.40, protocol=0.30, data_type=0.20, fields=0.10)
     return {key: value * weights[key] for key, value in values.items()}
 
 
 def similarity_matrix(interfaces: list[Interface], functions: list[Function]) -> Matrix:
     """Key both axes by validated IDs so duplicate labels stay distinct."""
+    return _matrix(interfaces, functions, exact=False)
+
+
+def _matrix(interfaces: list[Interface], functions: list[Function], *, exact: bool) -> Matrix:
     ids(interfaces)
     ids(functions)
-    columns = sorted(functions, key=lambda f: f.id)
-    return {
-        i.id: {f.id: round(sum(contributions(i, f).values()), 4) for f in columns}
-        for i in sorted(interfaces, key=lambda i: i.id)
-    }
+    if not interfaces or not functions:
+        return {key: {} for key in sorted(i.id for i in interfaces)}
+
+    # Keep the columns for this call and prepare one interface at a time.
+    columns = [(f.id, _prepare(f)) for f in sorted(functions, key=lambda f: f.id)]
+    scores: Matrix = {}
+    for item in sorted(interfaces, key=lambda i: i.id):
+        i = _prepare(item)
+        row = {}
+        for key, f in columns:
+            if exact and (not i.name or i.name != f.name):
+                row[key] = 0.0
+            else:
+                row[key] = round(sum(_weighted(_features(i, f)).values()), 4)
+        scores[item.id] = row
+    return scores
 
 
 def cost_matrix(scores: Matrix) -> list[list[int]]:
@@ -109,13 +151,7 @@ def assign(scores: Matrix, *, greedy: bool = False) -> list[Mapping]:
 def match_interfaces(interfaces: list[Interface], functions: list[Function],
                      method: Method = "hungarian") -> list[Mapping]:
     """Exact baseline uses greedy selection restricted to equal normalized names."""
-    scores = similarity_matrix(interfaces, functions)
-    if method == "exact":
-        for i in interfaces:
-            name = normalize_name(i.name)
-            for f in functions:
-                if not name or name != normalize_name(f.name):
-                    scores[i.id][f.id] = 0.0
-    elif method not in ("greedy", "hungarian"):
+    scores = _matrix(interfaces, functions, exact=method == "exact")
+    if method not in ("exact", "greedy", "hungarian"):
         raise ValueError(f"Unknown method: {method}")
     return assign(scores, greedy=method != "hungarian")
