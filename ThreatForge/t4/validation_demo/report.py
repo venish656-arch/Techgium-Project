@@ -18,6 +18,19 @@ Why is the adapter mock? | M7 tests the internal engine separately. The planned 
 What would field evaluation require? | Independent evidence, authorized environments, safety oversight and a separate evaluation protocol."""
 
 
+def provenance(manifest):
+    """Use only the saved run, never the renderer's current checkout."""
+    import re
+    revision = manifest.get("revision")
+    changes = manifest.get("changes")
+    if (not isinstance(revision, str) or not re.fullmatch(r"[0-9a-fA-F]{7,64}", revision)
+            or not isinstance(changes, list)):
+        return "Source revision information was unavailable during this execution."
+    if changes:
+        return f"This evidence was generated from revision {revision} with local source changes present."
+    return f"This evidence was generated from committed revision {revision} with a clean working tree."
+
+
 def reports(out, payload, manifest):
     dest = out/"reports"
     s, times = payload["summary"], payload["timing"]
@@ -52,7 +65,7 @@ def reports(out, payload, manifest):
             ["Limitations", "No hardware, deployed controls or external evaluation. Timings depend on the local environment. No latency guarantee follows."],
             ["Future work", "M8 can delegate public validation to the internal engine. M9 can evaluate end-to-end integration. Independent labelled scenarios would provide a further check."],
             ["Reproduction", "Run t4.validation_research.evaluate, pass its directory to t4.validation_demo.build and run validation_demo/qa.py with the QA environment. See README.md for commands and the manifest for hashes."],
-            ["Source state", manifest["revision"]+" • M7 working changes, unpublished."]]]]
+            ["Source state", provenance(manifest)]]]]
     tables = {"Confusion matrix":[["Reference",*s["labels"]], *[[k,*r] for k,r in zip(s["labels"],s["confusion"])]],
               "Verdict isolation":[["Input",*s["ids"]], *[[k,*r] for k,r in zip(s["ids"],i["matrix"])]],
               "Elapsed milliseconds":[["Cases","Min","Median","p95","Max"], *[[r["size"],*[round(r[k],4) for k in ("minimum","median","p95","maximum")]] for r in times if r["stage"]=="complete"]]}
@@ -91,4 +104,8 @@ Fictional labels, related profiles and no external assurance.
 Public adapter integration, end-to-end workflow evaluation and independently curated examples.
 """)
     readme = Path(__file__).parents[1]/"validation_research/README.md"
-    (out/"README.md").write_text(readme.read_text(encoding="utf8")+"\nParent "+manifest["revision"]+" with uncommitted M7 changes.\n",encoding="utf8")
+    text = readme.read_text(encoding="utf8").replace(
+        "The manifest records the parent revision, uncommitted paths and source hashes. "
+        "The parent alone does not contain M7.",
+        "See the recorded revision, working tree changes and source hashes in the run manifest.")
+    (out/"README.md").write_text(text+"\n"+provenance(manifest)+"\n",encoding="utf8")
