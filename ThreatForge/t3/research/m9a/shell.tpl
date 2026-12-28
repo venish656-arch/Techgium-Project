@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ThreatForge Research Observatory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#122c47;font:15px/1.45 'Segoe UI',sans-serif}
+aside{position:fixed;inset:0 auto 0 0;background:#0c2139;width:234px;padding:26px 14px;color:#d7e7fa;overflow:auto}
+aside strong{display:block;font-size:24px;color:white;letter-spacing:-1px}aside small{color:#7fe4d4;letter-spacing:.7px}nav{margin:32px 0}nav button{display:block;text-align:left;background:none;border:none;width:100%;color:#d7e7fa;padding:13px 9px;font-size:14px;white-space:pre-wrap}
+button,select{cursor:pointer;font:600 14px 'Segoe UI';padding:8px 11px;background:white;border:1px solid #c3d0dc;border-radius:7px;color:#153553;max-width:100%}button:hover,.active{background:#006e68;color:white}button:focus-visible,select:focus-visible{outline:3px solid #e78914}
+main{margin-left:234px;padding:18px 2.2vw;max-width:1700px}#tools,.line,#tour:not(:empty),header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tools{border-bottom:1px solid #c7d7e7;padding-bottom:14px}label{font-size:13px;color:#405a70}select{margin-left:6px}header{justify-content:space-between}#scope{color:#066961;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wide{grid-column:1/-1}section,.tiles button,dialog{background:white;border:1px solid #d3dfe9;border-radius:12px;padding:19px;min-width:0;overflow-wrap:anywhere}
+h1{font-size:27px;letter-spacing:-.65px;margin:18px 0}h3{margin:0 0 15px;font-size:18px}h2{color:#006e68;font-size:31px;margin:10px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.tiles button{text-align:left;color:#405a70;border-top:4px solid #008278}.tiles button:hover{background:#e5faf6}.tiles strong{display:block;font-size:30px;letter-spacing:-1px;color:#006e68}.tiles button:first-child{border-top-color:#365dbe}.tiles button:first-child strong{color:#365dbe}
+p{margin:13px 0;color:#465e73}.bar{display:grid;grid-template-columns:34% 1fr 76px;align-items:center;gap:6px;font-size:14px;margin:10px 0}.bar div{height:11px;background:#edf3f8;border-radius:4px}.bar i{display:block;height:100%;background:#008075;border-radius:4px}.bar strong{text-align:right}
+.scroll{overflow:auto;max-height:278px;margin:10px 0}table{font-size:14px;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:7px;text-align:left;border-bottom:1px solid #dce7ec;white-space:nowrap}th{position:sticky;top:0;background:#eaf1f8}svg{width:100%;max-height:270px;background:linear-gradient(#f8fbfe,#fff);font:13px 'Segoe UI';fill:#26445d}b{white-space:pre-wrap}
+#tour:not(:empty){margin-top:9px;background:#143756;padding:12px;border-radius:9px;color:white}#tour b{flex:1;min-width:230px}.check{display:block;width:100%;margin-bottom:6px;text-align:left}.fallback{position:sticky;top:0;z-index:5}dialog{max-width:500px}aside footer{margin-top:24px;font-size:14px;color:#a7c9da}aside em{font-style:normal;color:#71dec9}
+@media(max-width:1080px){aside{position:static;width:auto}nav{margin:8px 0}nav button{display:inline-block;width:auto}aside footer{display:none}main{margin:0}#grid{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+<aside><small>L&amp;T TECHgium | PID 07300</small><strong>ThreatForge</strong>Research Observatory<nav id=nav></nav><em>● Offline · Synthetic benchmark</em><footer>Precomputed experimental evidence<br><br>Production implementation unchanged<br><br>M9A / 9A.1<br>Algorithm Evaluation, Generalization and Performance</footer></aside>
+<main><div id=tools></div><div id=tour></div><header><h1 id=title></h1><span id=scope></span></header><div id=grid></div></main>
+<dialog id=limits><h3>What this study establishes</h3>Generated references and four locked template families limit transfer. No human labels, field data or real security assurance. Measured on one computer. A5 repeats available normalization. Only the A5 to A3 comparison was preselected.<p>JSON exports view evidence. CSV exports dataset metrics for the selected domain. Fixed panels identify their own scope.</p><button id=close>Close</button></dialog>
+<script id=data type=application/json>@DATA@</script><script>@APP@</script></html>
