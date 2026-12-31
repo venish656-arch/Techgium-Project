@@ -5,6 +5,7 @@ import math
 import re
 
 import cv2
+import fitz
 import numpy as np
 import pytesseract
 from pytesseract import Output, TesseractError, TesseractNotFoundError
@@ -809,9 +810,9 @@ def _parse_type_and_fields_line(line_text: str) -> tuple[str | None, list[str], 
     if type_parts:
         return None
 
-    # Handle OCR-corrupted '*_t' type tokens (e.g., 'uintl 6_t speed') without guessing the type.
+    # Handle OCR-corrupted '*_t' type tokens (e.g., 'uintl 6_t speed' or 'uinti6_t speed') without guessing the type.
     for pos, tok in enumerate(raw_tokens):
-        if _GARBLED_T_SUFFIX_PATTERN.match(tok) and not _is_c_type_token(tok):
+        if _GARBLED_T_SUFFIX_PATTERN.match(tok) and not _is_clean_c_type_token(tok):
             trailing_fields = [
                 cand
                 for cand in raw_tokens[pos + 1 :]
@@ -1161,19 +1162,20 @@ def extract_diagram_architecture(
         tesseract_cmd = resolve_tesseract_cmd()
         if tesseract_cmd:
             pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
+        component_words = []
+        connector_words = []
         try:
             pytesseract.get_tesseract_version()
             languages = pytesseract.get_languages(config="")
-        except (TesseractNotFoundError, TesseractError, OSError):
-            languages = []
-
-        if "eng" in languages:
-            component_words = extract_ocr_words(image, lang="eng")
-            connector_words = extract_connector_ocr_words(image, connections, lang="eng")
-        else:
+            if "eng" in languages:
+                component_words = extract_ocr_words(image, lang="eng")
+                connector_words = extract_connector_ocr_words(image, connections, lang="eng")
+            else:
+                extra_warnings.append("Local Tesseract OCR with 'eng' data is unavailable; text labels omitted.")
+        except (TesseractNotFoundError, TesseractError, OSError) as exc:
             component_words = []
             connector_words = []
-            extra_warnings.append("Local Tesseract OCR with 'eng' data is unavailable; text labels omitted.")
+            extra_warnings.append(f"Local Tesseract OCR unavailable or failed ({exc}); text labels omitted.")
 
     labeled_components = associate_component_labels(ordered_boxes, component_words)
     parsed_interfaces = parse_interface_text(connections, connector_words, rectangles=ordered_boxes)
@@ -1183,3 +1185,99 @@ def extract_diagram_architecture(
         "warnings": [*arrow_result.get("warnings", []), *extra_warnings],
     }
     return assemble_architecture(labeled_components, merged_arrow_result, parsed_interfaces)
+
+
+def render_pdf_page(
+    content: bytes,
+    *,
+    dpi: int = 144,
+    max_bytes: int = 5_000_000,
+    max_pixels: int = 16_000_000,
+) -> tuple[np.ndarray, list[str]]:
+    """Render the first page of a PDF byte buffer into a BGR NumPy image.
+
+    Returns ``(image_bgr, warnings)``. Rejects empty, oversized, corrupt,
+    encrypted, zero-page, or oversized-dimension PDFs with ``ValueError``.
+    """
+    if dpi <= 0:
+        raise ValueError("PDF render DPI must be positive.")
+    if max_bytes <= 0 or max_pixels <= 0:
+        raise ValueError("PDF byte and pixel limits must be positive.")
+    if not isinstance(content, (bytes, bytearray)) or not content:
+        raise ValueError("Empty PDF byte buffer.")
+    raw_bytes = bytes(content)
+    if len(raw_bytes) > max_bytes:
+        raise ValueError(f"PDF size {len(raw_bytes)} exceeds limit of {max_bytes} bytes.")
+    if b"%PDF-" not in raw_bytes[:1024]:
+        raise ValueError("Input bytes do not appear to be a valid PDF.")
+
+    warnings: list[str] = []
+    try:
+        with fitz.open(stream=raw_bytes, filetype="pdf") as doc:
+            if not doc.is_pdf:
+                raise ValueError("Input document is not a valid PDF.")
+            if doc.needs_pass or doc.is_encrypted:
+                raise ValueError("Encrypted or password-protected PDFs are not supported.")
+            if doc.page_count < 1:
+                raise ValueError("PDF contains no pages.")
+            if doc.page_count > 1:
+                warnings.append(
+                    f"PDF contains {doc.page_count} pages; rendered page 1 only and ignored remaining {doc.page_count - 1} page(s)."
+                )
+
+            page = doc.load_page(0)
+            rect = page.rect
+            if (
+                rect.is_empty
+                or not math.isfinite(rect.width)
+                or not math.isfinite(rect.height)
+                or rect.width <= 0
+                or rect.height <= 0
+            ):
+                raise ValueError("PDF page 1 has invalid or empty dimensions.")
+
+            zoom = dpi / 72.0
+            est_width = math.ceil(rect.width * zoom)
+            est_height = math.ceil(rect.height * zoom)
+            if est_width <= 0 or est_height <= 0:
+                raise ValueError("PDF page 1 produced non-positive raster dimensions.")
+            if est_width * est_height > max_pixels:
+                raise ValueError(
+                    f"Rendered PDF page dimensions ({est_width}x{est_height}) exceed pixel limit of {max_pixels}."
+                )
+
+            pix = page.get_pixmap(dpi=dpi, alpha=False)
+            if pix.width <= 0 or pix.height <= 0 or pix.n != 3:
+                raise ValueError("Rendered PDF pixmap has invalid dimensions or channel layout.")
+            if pix.width * pix.height > max_pixels:
+                raise ValueError(
+                    f"Rendered PDF pixmap ({pix.width}x{pix.height}) exceeds pixel limit of {max_pixels}."
+                )
+
+            rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+            bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR).copy()
+            return bgr, warnings
+    except ValueError:
+        raise
+    except (fitz.FileDataError, RuntimeError, OSError) as exc:
+        raise ValueError(f"Unreadable or corrupt PDF: {exc}") from exc
+
+
+def extract_pdf_architecture(content: bytes, *, dpi: int = 144) -> Architecture:
+    """Render page 1 of a PDF diagram and extract a validated shared ``Architecture``."""
+    image, pdf_warnings = render_pdf_page(content, dpi=dpi)
+    arch = extract_diagram_architecture(image)
+    if not pdf_warnings:
+        return arch
+
+    merged_warnings: list[str] = list(arch.warnings)
+    seen = set(merged_warnings)
+    for warning in pdf_warnings:
+        clipped = _clip_text(warning)
+        if clipped and clipped not in seen:
+            seen.add(clipped)
+            merged_warnings.append(clipped)
+
+    payload = arch.model_dump()
+    payload["warnings"] = merged_warnings
+    return Architecture.model_validate(payload)

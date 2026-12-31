@@ -12,6 +12,7 @@ import pytesseract
 from pytesseract import Output, TesseractError, TesseractNotFoundError
 
 DEFAULT_IMAGE = Path(__file__).resolve().parent.parent / "fixtures" / "demo.png"
+MAX_IMAGE_PIXELS = 16_000_000
 
 WINDOWS_TESSERACT_CANDIDATES = (
     Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
@@ -20,14 +21,23 @@ WINDOWS_TESSERACT_CANDIDATES = (
 )
 
 
-def decode_image_bytes(content: bytes) -> np.ndarray:
-    """Decode raw image bytes into a BGR NumPy array using OpenCV."""
-    if not content:
+def decode_image_bytes(content: bytes, *, max_pixels: int = MAX_IMAGE_PIXELS) -> np.ndarray:
+    """Decode raw image bytes into a BGR NumPy array using OpenCV, enforcing max_pixels."""
+    if max_pixels <= 0:
+        raise ValueError("Image max_pixels limit must be positive.")
+    if not isinstance(content, (bytes, bytearray)) or not content:
         raise ValueError("Empty image byte buffer.")
-    buffer = np.frombuffer(content, dtype=np.uint8)
+    buffer = np.frombuffer(bytes(content), dtype=np.uint8)
     image = cv2.imdecode(buffer, cv2.IMREAD_COLOR)
     if image is None or image.size == 0:
         raise ValueError("Failed to decode image bytes with cv2.imdecode.")
+    height, width = image.shape[:2]
+    if height <= 0 or width <= 0:
+        raise ValueError("Decoded image has non-positive dimensions.")
+    if width * height > max_pixels:
+        raise ValueError(
+            f"Decoded image dimensions ({width}x{height}) exceed pixel limit of {max_pixels}."
+        )
     return image
 
 

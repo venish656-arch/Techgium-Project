@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import cv2
+import fitz
 import numpy as np
 import pytesseract
 import pytest
@@ -19,12 +20,15 @@ from t2.vision import (
     detect_rectangles,
     extract_connector_ocr_words,
     extract_diagram_architecture,
+    extract_pdf_architecture,
     parse_interface_text,
     preprocess_connector_crop,
     reconstruct_line_tokens,
+    render_pdf_page,
 )
 
 FIXTURE_DEMO = Path(__file__).resolve().parent.parent / "fixtures" / "demo.png"
+FIXTURE_DEMO_PDF = Path(__file__).resolve().parent.parent / "fixtures" / "demo.pdf"
 
 
 def test_detect_rectangles_on_demo_png() -> None:
@@ -674,3 +678,236 @@ def test_assemble_architecture_rejects_unknown_component_reference() -> None:
     ]
     with pytest.raises((ValueError, ValidationError)):
         assemble_architecture(labeled_components, {"connections": [], "warnings": []}, parsed_interfaces)
+
+
+def _build_synthetic_diagram_pdf_bytes(*, pages: int = 1, encrypt_password: str | None = None) -> bytes:
+    """Create an in-memory vector PDF diagram (optionally multi-page or encrypted)."""
+    doc = fitz.open()
+    page1 = doc.new_page(width=900, height=300)
+    # Draw two boxes and a right-pointing arrow between them.
+    page1.draw_rect(fitz.Rect(50, 80, 250, 210), color=(0, 0, 0), width=2)
+    page1.draw_rect(fitz.Rect(620, 80, 820, 210), color=(0, 0, 0), width=2)
+    page1.draw_line(fitz.Point(252, 145), fitz.Point(618, 145), color=(0, 0, 0), width=2)
+    page1.draw_line(fitz.Point(604, 136), fitz.Point(618, 145), color=(0, 0, 0), width=2)
+    page1.draw_line(fitz.Point(604, 154), fitz.Point(618, 145), color=(0, 0, 0), width=2)
+    page1.insert_text(fitz.Point(105, 150), "UnitA", fontsize=14)
+    page1.insert_text(fitz.Point(675, 150), "UnitB", fontsize=14)
+    page1.insert_text(fitz.Point(390, 125), "CAN Bus", fontsize=14)
+    page1.insert_text(fitz.Point(385, 175), "uint8_t val", fontsize=14)
+
+    for p_idx in range(2, pages + 1):
+        extra = doc.new_page(width=900, height=300)
+        extra.draw_rect(fitz.Rect(100, 90, 320, 220), color=(0, 0, 0), width=2)
+        extra.insert_text(fitz.Point(150, 155), f"IgnoredPage{p_idx}", fontsize=14)
+
+    if encrypt_password:
+        return doc.tobytes(
+            encryption=fitz.PDF_ENCRYPT_AES_128,
+            user_pw=encrypt_password,
+            owner_pw=encrypt_password + "_owner",
+        )
+    return doc.tobytes()
+
+
+def test_render_pdf_page_on_demo_pdf() -> None:
+    """Render fixtures/demo.pdf at 144 DPI to a (450, 2200, 3) BGR NumPy array."""
+    pdf_bytes = FIXTURE_DEMO_PDF.read_bytes()
+    image, warnings = render_pdf_page(pdf_bytes, dpi=144)
+
+    assert isinstance(image, np.ndarray)
+    assert image.dtype == np.uint8
+    assert image.shape == (450, 2200, 3)
+    assert warnings == []
+
+
+def test_extract_pdf_architecture_on_demo_pdf() -> None:
+    """Extract three components and two directed interfaces from fixtures/demo.pdf."""
+    tesseract_cmd = resolve_tesseract_cmd()
+    if not tesseract_cmd:
+        pytest.skip("Local Tesseract executable not found.")
+
+    arch = extract_pdf_architecture(FIXTURE_DEMO_PDF.read_bytes(), dpi=144)
+    assert isinstance(arch, Architecture)
+    assert arch.version == "1.0"
+    assert [c.id for c in arch.components] == ["C1", "C2", "C3"]
+    assert [(i.id, i.source_id, i.target_id) for i in arch.interfaces] == [
+        ("I1", "C1", "C2"),
+        ("I2", "C3", "C2"),
+    ]
+    assert arch.interfaces[0].protocol == "CAN"
+    assert arch.interfaces[1].protocol == "UART"
+
+
+def test_render_and_extract_multipage_pdf_renders_first_page_with_warning() -> None:
+    """A two-page PDF renders only page 1 and emits a multi-page warning."""
+    two_page_pdf = _build_synthetic_diagram_pdf_bytes(pages=2)
+    image, warnings = render_pdf_page(two_page_pdf, dpi=144)
+
+    assert image.shape == (600, 1800, 3)
+    assert len(warnings) == 1
+    assert "page 1 only" in warnings[0].lower()
+    assert "2 pages" in warnings[0].lower()
+
+    # Verify geometry extraction sees only page 1 (2 boxes, not page 2's extra box).
+    rects = detect_rectangles(image)
+    assert len(rects) == 2
+
+    arch = extract_pdf_architecture(two_page_pdf, dpi=144)
+    assert [c.id for c in arch.components] == ["C1", "C2"]
+    assert [(i.id, i.source_id, i.target_id) for i in arch.interfaces] == [("I1", "C1", "C2")]
+    assert any("page 1 only" in w.lower() for w in arch.warnings)
+
+
+def test_render_pdf_page_rejects_empty_and_non_pdf_bytes() -> None:
+    """Empty bytes and non-PDF payloads (e.g., PNG bytes or plain text) raise ValueError."""
+    with pytest.raises(ValueError, match="Empty"):
+        render_pdf_page(b"")
+
+    with pytest.raises(ValueError, match="valid PDF"):
+        render_pdf_page(b"not a pdf payload at all")
+
+    with pytest.raises(ValueError, match="valid PDF"):
+        render_pdf_page(FIXTURE_DEMO.read_bytes())
+
+
+def test_render_pdf_page_rejects_corrupt_and_encrypted_pdfs() -> None:
+    """Corrupt PDF data and encrypted PDFs raise ValueError."""
+    with pytest.raises(ValueError):
+        render_pdf_page(b"%PDF-1.4\n%corrupt_truncated_body")
+
+    encrypted_pdf = _build_synthetic_diagram_pdf_bytes(pages=1, encrypt_password="secret")
+    with pytest.raises(ValueError, match="[Ee]ncrypt|password"):
+        render_pdf_page(encrypted_pdf)
+
+
+def test_render_pdf_page_rejects_oversized_bytes() -> None:
+    """Payloads exceeding 5,000,000 bytes raise ValueError."""
+    oversized = b"%PDF-1.4\n" + (b"0" * 5_000_001)
+    with pytest.raises(ValueError, match="exceeds limit"):
+        render_pdf_page(oversized)
+
+
+def test_render_pdf_page_rejects_dimensions_exceeding_pixel_limit() -> None:
+    """PDF page dimensions exceeding max_pixels raise ValueError without downscaling."""
+    doc = fitz.open()
+    doc.new_page(width=4000, height=4000)
+    huge_pdf = doc.tobytes()
+
+    with pytest.raises(ValueError, match="pixel limit"):
+        render_pdf_page(huge_pdf, dpi=144, max_pixels=16_000_000)
+
+
+@pytest.mark.parametrize("ext", [".jpg", ".jpeg"])
+def test_decode_image_bytes_supports_jpg_and_jpeg(ext: str) -> None:
+    """Decode in-memory JPG/JPEG streams from fixtures/demo.png into 3-channel BGR arrays."""
+    png_image = decode_image_bytes(FIXTURE_DEMO.read_bytes())
+    ok, encoded = cv2.imencode(ext, png_image, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    assert ok
+
+    decoded = decode_image_bytes(encoded.tobytes())
+    assert isinstance(decoded, np.ndarray)
+    assert decoded.dtype == np.uint8
+    assert decoded.ndim == 3
+    assert decoded.shape == (450, 2200, 3)
+
+
+def test_decode_image_bytes_rejects_empty_and_invalid_bytes() -> None:
+    """Empty and corrupt image byte streams must raise ValueError."""
+    with pytest.raises(ValueError, match="Empty"):
+        decode_image_bytes(b"")
+
+    with pytest.raises(ValueError, match="Failed to decode"):
+        decode_image_bytes(b"\xff\xd8\xff\xe0corrupt-jpeg-payload")
+
+
+@pytest.mark.parametrize("ext", [".jpg", ".jpeg"])
+def test_extract_diagram_architecture_from_jpeg_stream(ext: str) -> None:
+    """Extract a valid shared Architecture with 3 components and 2 interfaces from JPEG bytes."""
+    tesseract_cmd = resolve_tesseract_cmd()
+    if not tesseract_cmd:
+        pytest.skip("Local Tesseract executable not found.")
+
+    png_image = decode_image_bytes(FIXTURE_DEMO.read_bytes())
+    ok, encoded = cv2.imencode(ext, png_image, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    assert ok
+
+    jpeg_image = decode_image_bytes(encoded.tobytes())
+    arch = extract_diagram_architecture(jpeg_image)
+
+    assert isinstance(arch, Architecture)
+    assert arch.version == "1.0"
+    assert [c.id for c in arch.components] == ["C1", "C2", "C3"]
+    assert [(i.id, i.source_id, i.target_id) for i in arch.interfaces] == [
+        ("I1", "C1", "C2"),
+        ("I2", "C3", "C2"),
+    ]
+    assert arch.interfaces[0].protocol == "CAN"
+    assert arch.interfaces[1].protocol == "UART"
+    for iface in arch.interfaces:
+        assert iface.confidence is None or (0.0 <= iface.confidence <= 1.0)
+
+
+def test_decode_image_bytes_enforces_max_pixels_limit() -> None:
+    """Allow images within 16M pixels and reject images exceeding the decoded pixel limit."""
+    small = np.full((100, 120, 3), 255, dtype=np.uint8)
+    ok_small, enc_small = cv2.imencode(".png", small)
+    assert ok_small
+    decoded_small = decode_image_bytes(enc_small.tobytes())
+    assert decoded_small.shape == (100, 120, 3)
+
+    # Exceed custom low limit without altering default behavior.
+    with pytest.raises(ValueError, match="pixel limit"):
+        decode_image_bytes(enc_small.tobytes(), max_pixels=10_000)
+
+    # Real >16,000,000 pixel solid PNG compresses small (~60 KB) but must trigger default 16M cap.
+    huge = np.full((4100, 4100, 3), 255, dtype=np.uint8)
+    ok_huge, enc_huge = cv2.imencode(".png", huge)
+    assert ok_huge
+    with pytest.raises(ValueError, match="16000000"):
+        decode_image_bytes(enc_huge.tobytes())
+
+
+def test_parse_interface_text_preserves_field_on_single_token_corrupted_stdint() -> None:
+    """Single-token stdint corruption like 'uinti6_t speed' must retain 'speed' and keep data_type None."""
+    connections = [
+        {"source_id": "C1", "target_id": "C2", "direction": "right", "bbox": {"x": 300, "y": 200, "width": 320, "height": 30}},
+    ]
+    words = [
+        {"text": "CAN", "conf": 95.0, "bbox": (380, 160, 50, 22)},
+        {"text": "Speed", "conf": 94.0, "bbox": (440, 160, 70, 22)},
+        {"text": "uinti6_t", "conf": 72.0, "bbox": (370, 245, 75, 24)},
+        {"text": "speed", "conf": 96.0, "bbox": (455, 245, 65, 24)},
+    ]
+
+    parsed = parse_interface_text(connections, words)
+    assert len(parsed) == 1
+    assert parsed[0]["name"] == "CAN Speed"
+    assert parsed[0]["protocol"] == "CAN"
+    assert parsed[0]["data_type"] is None
+    assert parsed[0]["fields"] == ["speed"]
+    assert any("uinti6_t" in w for w in parsed[0]["warnings"])
+
+
+def test_extract_diagram_architecture_handles_runtime_tesseract_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Runtime TesseractError during OCR must preserve detected geometry and add a warning."""
+    monkeypatch.setattr("t2.vision.resolve_tesseract_cmd", lambda: "tesseract")
+    monkeypatch.setattr("t2.vision.pytesseract.get_tesseract_version", lambda: "5.4.0")
+    monkeypatch.setattr("t2.vision.pytesseract.get_languages", lambda config="": ["eng"])
+
+    def _boom(*args: object, **kwargs: object) -> list[dict[str, object]]:
+        raise pytesseract.TesseractError(1, "simulated runtime ocr failure")
+
+    monkeypatch.setattr("t2.vision.extract_ocr_words", _boom)
+
+    canvas = np.full((340, 900, 3), 255, dtype=np.uint8)
+    cv2.rectangle(canvas, (50, 90), (240, 250), (0, 0, 0), thickness=3)
+    cv2.rectangle(canvas, (660, 90), (850, 250), (0, 0, 0), thickness=3)
+    cv2.arrowedLine(canvas, (245, 170), (655, 170), (0, 0, 0), thickness=2, tipLength=0.06)
+
+    arch = extract_diagram_architecture(canvas)
+    assert isinstance(arch, Architecture)
+    assert [c.id for c in arch.components] == ["C1", "C2"]
+    assert [(i.id, i.source_id, i.target_id) for i in arch.interfaces] == [("I1", "C1", "C2")]
+    assert any("ocr unavailable or failed" in w.lower() for w in arch.warnings)
