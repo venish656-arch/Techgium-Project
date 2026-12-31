@@ -584,7 +584,7 @@ def test_extract_diagram_architecture_on_demo_png() -> None:
     assert arch.version == "1.0"
     assert [c.id for c in arch.components] == ["C1", "C2", "C3"]
     assert arch.components[0].name == "Sensor ECU"
-    assert "Gateway" in arch.components[1].name and "ECU" in arch.components[1].name
+    assert arch.components[1].name == "Gateway ECU"
     assert arch.components[2].name == "Debug Console"
 
     assert len(arch.interfaces) == 2
@@ -592,9 +592,9 @@ def test_extract_diagram_architecture_on_demo_png() -> None:
     assert (i1.id, i1.source_id, i1.target_id) == ("I1", "C1", "C2")
     assert i1.name == "CAN Speed"
     assert i1.protocol == "CAN"
-    assert i1.data_type is None
+    assert i1.data_type == "uint16_t"
     assert i1.fields == ["speed"]
-    assert i1.confidence is not None and 0.0 <= i1.confidence < 0.90
+    assert i1.confidence is not None and 0.0 <= i1.confidence <= 1.0
 
     assert (i2.id, i2.source_id, i2.target_id) == ("I2", "C3", "C2")
     assert i2.name == "UART Status"
@@ -603,7 +603,7 @@ def test_extract_diagram_architecture_on_demo_png() -> None:
     assert i2.fields == ["status"]
     assert i2.confidence is not None and 0.0 <= i2.confidence <= 1.0
 
-    assert any("uintl6_t" in w or "data type" in w.lower() for w in arch.warnings)
+    assert not any("missing data type" in w.lower() for w in arch.warnings)
 
 
 def test_assemble_architecture_row_order_and_interface_sorting() -> None:

@@ -43,13 +43,14 @@ def test_extract_dispatch_png(filename: str) -> None:
     assert arch.version == "1.0"
     assert [(c.id, c.name) for c in arch.components] == [
         ("C1", "Sensor ECU"),
-        ("C2", "GatewayECU"),
+        ("C2", "Gateway ECU"),
         ("C3", "Debug Console"),
     ]
     assert [(i.id, i.source_id, i.target_id, i.protocol) for i in arch.interfaces] == [
         ("I1", "C1", "C2", "CAN"),
         ("I2", "C3", "C2", "UART"),
     ]
+    assert arch.interfaces[0].data_type == "uint16_t"
     assert arch.interfaces[0].name == "CAN Speed"
     assert arch.interfaces[0].fields == ["speed"]
     assert arch.interfaces[1].name == "UART Status"
@@ -87,6 +88,9 @@ def test_extract_dispatch_pdf(filename: str) -> None:
     assert [(i.id, i.source_id, i.target_id, i.protocol) for i in arch.interfaces] == [
         ("I1", "C1", "C2", "CAN"),
         ("I2", "C3", "C2", "UART"),
+    ]
+    assert [(i.name, i.data_type, i.fields) for i in arch.interfaces] == [
+        ("CAN Speed", "uint16_t", ["speed"]), ("UART Status", "uint8_t", ["status"])
     ]
 
 

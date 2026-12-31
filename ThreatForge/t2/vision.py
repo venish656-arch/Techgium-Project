@@ -823,10 +823,111 @@ def _parse_type_and_fields_line(line_text: str) -> tuple[str | None, list[str], 
     return None
 
 
+def _read_line(gray: np.ndarray, psm: int = 7) -> tuple[str, float]:
+    """Keep the weakest word confidence. No whitelist forcing a damaged glyph."""
+    padded = cv2.copyMakeBorder(gray, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
+    data = pytesseract.image_to_data(padded, lang="eng", config=f"--psm {psm}", output_type=Output.DICT)
+    tokens = [(word.strip(), parse_confidence(conf)) for word, conf in zip(data["text"], data["conf"])
+              if word.strip()]
+    return " ".join(word for word, _ in tokens), min((c or 0 for _, c in tokens), default=0)
+
+
+def _component_reading(image: np.ndarray, box: dict) -> tuple[str, float]:
+    """Exclude the rectangle stroke and read a single interior label."""
+    x, y, w, h = (box[key] for key in ("x", "y", "width", "height"))
+    inset = min(8, max(4, min(w, h) // 20))
+    return _read_line(_to_grayscale(image[y + inset:y + h - inset, x + inset:x + w - inset]))
+
+
+def _review_labels(image: np.ndarray, components: list[dict], warnings: list[str]) -> None:
+    for component in components:
+        lines = component["lines"]
+        if len(lines) != 1:
+            continue
+        line = lines[0]
+        weakest = min(float(w["conf"]) for w in line["words"])
+        if weakest >= 85:
+            continue
+        proposed, confidence = _component_reading(image, component)
+        original = line["text"]
+        # Allow spacing-only changes or removal of a duplicated OCR character.
+        compact = original.replace(" ", "")
+        candidate = proposed.replace(" ", "")
+        same = compact == candidate
+        duplicate = any(compact[:i] + compact[i + 1:] == candidate
+                        for i in range(1, len(compact)) if compact[i] == compact[i - 1])
+        if max(85, weakest + 5) <= confidence <= 100 and (same or duplicate):
+            line["text"] = proposed
+        elif proposed != original or min(weakest, confidence) < 75:
+            warnings.append(f"Review component label {original!r}: uncertain crop reading {proposed!r}.")
+
+
+def _width_crop(image: np.ndarray, bbox: tuple[int, int, int, int], prefix: str,
+                width_chars: str) -> np.ndarray | None:
+    """Segment tall glyphs, excluding i dots and underscores, before reading the numeric run."""
+    x, y, w, h = bbox
+    gray = _to_grayscale(image[max(0, y - 3):y + h + 3, max(0, x - 3):x + w + 3])
+    stats = cv2.connectedComponentsWithStats((gray < 160).astype(np.uint8))[2][1:]
+    glyphs = sorted((int(left), int(left + width)) for left, _, width, height, _ in stats
+                    if height >= 0.4 * h)
+    if len(glyphs) != len(prefix) + len(width_chars) + 1:
+        return None
+    digits = glyphs[len(prefix):-1]
+    left, right = digits[0][0], digits[-1][1]
+    if left < glyphs[len(prefix) - 1][1] or right > glyphs[-1][0]:
+        return None
+    return gray[:, left:right]
+
+
+def _agree_width(observed: str, readings: list[tuple[str, float]]) -> str | None:
+    """Require two matching OCR passes and preserve every previously legible digit."""
+    if len(readings) != 2 or len({text for text, _ in readings}) != 1:
+        return None
+    digits = readings[0][0]
+    if digits not in {"8", "16", "32", "64"} or len(digits) != len(observed):
+        return None
+    if any(not 60 <= conf <= 100 for _, conf in readings):
+        return None
+    if any(c.isdigit() and c != d for c, d in zip(observed, digits)):
+        return None
+    return digits
+
+
+def _retry_type(image: np.ndarray, words: list[dict]) -> list[dict]:
+    """Retry only a damaged fixed-width type at the beginning of a metadata line."""
+    for count in (1, 2):
+        if len(words) < count:
+            break
+        parts = words[:count]
+        token = "".join(str(w["text"]) for w in parts)
+        match = re.fullmatch(r"(u?int)([a-zA-Z][0-9])_t", token)
+        if not match:
+            continue
+        bbox = _word_bbox(parts[0])
+        if count == 2:
+            second = _word_bbox(parts[1])
+            if second[0] - bbox[0] - bbox[2] > max(14, 0.65 * bbox[3]):
+                break
+            bbox = _union_bbox(bbox, second)
+        prefix, observed = match.groups()
+        crop = _width_crop(image, bbox, prefix, observed)
+        if crop is None:
+            break
+        enlarged = cv2.resize(crop, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        readings = [_read_line(crop), _read_line(enlarged, psm=13)]
+        digits = _agree_width(observed, readings)
+        if digits:
+            recovered = {"text": f"{prefix}{digits}_t", "bbox": bbox,
+                         "conf": min(c for _, c in readings)}
+            return [recovered, *words[count:]]
+    return words
+
+
 def parse_interface_text(
     connections: list[dict[str, object]],
     words: list[dict[str, object]],
     rectangles: list[dict[str, int]] | None = None,
+    *, image: np.ndarray | None = None,
 ) -> list[dict[str, object]]:
     """Associate OCR words with detected connectors and parse interface metadata.
 
@@ -924,7 +1025,13 @@ def parse_interface_text(
             if not line_text:
                 continue
             raw_line_words = list(line["words"])
-            effective_words, line_prov = reconstruct_line_tokens(raw_line_words)
+            candidates = raw_line_words
+            if image is not None and _word_bbox(raw_line_words[0])[1] > conn_boxes[idx]["y"]:
+                try:
+                    candidates = _retry_type(image, raw_line_words)
+                except (TesseractError, TesseractNotFoundError, OSError):
+                    warnings.append("Type retry unavailable; review metadata.")
+            effective_words, line_prov = reconstruct_line_tokens(candidates)
             token_provenance.extend(line_prov)
             for prov in line_prov:
                 if prov["status"] == "accepted":
@@ -1178,7 +1285,14 @@ def extract_diagram_architecture(
             extra_warnings.append(f"Local Tesseract OCR unavailable or failed ({exc}); text labels omitted.")
 
     labeled_components = associate_component_labels(ordered_boxes, component_words)
-    parsed_interfaces = parse_interface_text(connections, connector_words, rectangles=ordered_boxes)
+    if words is None and component_words:
+        try:
+            _review_labels(image, labeled_components, extra_warnings)
+        except (TesseractError, TesseractNotFoundError, OSError):
+            extra_warnings.append("Component retry unavailable; review labels.")
+    parsed_interfaces = parse_interface_text(
+        connections, connector_words, rectangles=ordered_boxes, image=image if words is None else None
+    )
 
     merged_arrow_result = {
         "connections": connections,
