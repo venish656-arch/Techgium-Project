@@ -1,5 +1,6 @@
 ﻿"""Small arithmetic and protocol checks. No OCR or network activity."""
 import ast
+import csv
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -9,7 +10,8 @@ import pytest
 from t2.research import generator
 from t2.research.generator import make, digest, encoded, validate
 from t2.research.metrics import score, rates, symptoms, review, bin_id, match
-from t2.research.report import bootstrap, confidence
+from t2.research.report import bootstrap, confidence, report
+from t2.research.reproduce import generate
 from t2.research.worker import reusable, save
 
 
@@ -219,3 +221,112 @@ def test_malformed_rejection_is_separate():
     g.update(components=[],interfaces=[],rule='reject')
     c,_=score(g,dict(status='controlled',prediction=None))
     assert c['success'] and not c['exact'] and rates(c)['directed_f1'] is None
+
+
+def saved_run(root, failed=()):
+    manifest = (root/'T2D_Dataset_Manifest.json').read_bytes()
+    config = encoded(dict(revisions={'V0': 'test'}))
+    (root/'T2D_Environment.json').write_bytes(config)
+    (root/'V0.json').write_bytes(b'{}')
+    folder = root/'predictions'/'V0'
+    folder.mkdir(parents=True)
+    progress = {}
+    for row in json.loads(manifest)['cases']:
+        name = row['id']
+        g = json.loads((root/'dataset'/(name+'.json')).read_bytes())
+        pred = dict(components=g['components'], interfaces=g['interfaces'], warnings=[])
+        for edge in pred['interfaces']:
+            edge['confidence'] = .9
+        path = folder/(name+'.json')
+        error = name in failed
+        save(path, dict(identity=digest(manifest+config+b'V0'+name.encode()+b'{}'),
+                        complete=True, ms=1, calls=0, error='failed' if error else None,
+                        status='controlled' if error else 'valid', prediction=None if error else pred))
+        progress[name] = digest(path.read_bytes())
+    save(folder/'progress.json', progress)
+    return folder
+
+
+def rows(root, title):
+    with (root/f'T2D_{title}.csv').open(newline='', encoding='utf8') as f:
+        reader = csv.DictReader(f)
+        assert reader.fieldnames
+        return list(reader)
+
+
+def test_smoke_report(tmp_path):
+    generate(tmp_path, smoke=True)
+    saved_run(tmp_path)
+    report(tmp_path)
+    scenarios = rows(tmp_path, 'Scenario_Metrics')
+    assert [r['case'] for r in scenarios] == [f'D{i}-01' for i in range(1, 9)]
+    assert rows(tmp_path, 'Transformations') == []
+    assert diagnostics(tmp_path) == dict(unavailable=2, cases=['D3-01', 'D5-01'])
+    assert all(r['exact'] == '1' for r in scenarios if r['rule'] == 'exact')
+    for title in ('Paired_Differences', 'Algorithm_Comparison', 'Regression_Cases'):
+        assert rows(tmp_path, title) == []
+    before = {p: p.read_bytes() for p in tmp_path.glob('T2D_*')}
+    report(tmp_path)
+    assert all(p.read_bytes() == data for p, data in before.items())
+
+
+def diagnostics(root):
+    return json.loads((root/'T2D_Transformation_Diagnostics.json').read_bytes())['V0']
+
+
+@pytest.fixture
+def paired(tmp_path):
+    dataset = tmp_path/'dataset'
+    dataset.mkdir()
+    records = []
+    for group, i in [(3, 3), (3, 0), (3, 4), (3, 6), (5, 0), (5, 2), (1, 1)]:
+        g, ext, raw = make(group, i, 7300)
+        if group == 3 and i == 4:
+            g['id'] = 'other-clean'
+        name = g['id']
+        ann = encoded(g)
+        filename = name+'.'+ext
+        (dataset/filename).write_bytes(raw)
+        (dataset/(name+'.json')).write_bytes(ann)
+        records.append(dict(id=name, file=filename, input=digest(raw), annotation=digest(ann)))
+    save(tmp_path/'T2D_Dataset_Manifest.json', dict(cases=records))
+    return tmp_path
+
+
+def test_pair_by_metadata_and_preserve_failed_extraction(paired):
+    saved_run(paired, failed={'D3-00'})
+    report(paired)
+    pairs = {r['case']: r for r in rows(paired, 'Transformations')}
+    assert len(pairs) == 6
+    assert pairs['D3-06']['baseline'] == 'other-clean'
+    assert pairs['D5-02']['baseline'] == 'D5-00'
+    assert pairs['D3-03']['baseline'] == 'D3-00'
+    assert pairs['D3-03']['baseline_exact'] == '0'
+    assert pairs['D3-03']['change'] == '1'
+    assert diagnostics(paired)['unavailable'] == 0
+
+
+def test_explicit_subset_vs_incomplete_run(paired):
+    folder = saved_run(paired)
+    (folder/'D3-00.json').unlink()
+    report(paired, case_ids=['D3-03', 'D3-06', 'other-clean'])
+    assert diagnostics(paired)['cases'] == ['D3-03']
+    assert len(rows(paired, 'Transformations')) == 2
+    with pytest.raises(ValueError, match='V0/D3-00'):
+        report(paired)
+
+
+def test_empty_table_matches_paired_schema(paired):
+    saved_run(paired)
+    report(paired, group='D5')
+    table = paired/'T2D_Transformations.csv'
+    header = table.read_bytes().splitlines()[0]
+    report(paired, group='D1', version='V0')
+    assert table.read_bytes().splitlines() == [header]
+    assert diagnostics(paired)['unavailable'] == 0
+    assert len(rows(paired, 'Scenario_Metrics')) == 1
+    assert rows(paired, 'Failure_Taxonomy') == []
+    with pytest.raises(ValueError, match='Unknown version'):
+        report(paired, version='V2')
+    with pytest.raises(ValueError, match='Empty'):
+        report(paired, group='D9')

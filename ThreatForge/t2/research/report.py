@@ -12,8 +12,8 @@ from .metrics import ATTRS, BINS, TEXT, bin_id, rates, ratio, score, symptoms
 from .worker import reusable
 
 
-def table(root, title, rows):
-    fields=list(dict.fromkeys(key for row in rows for key in row))
+def table(root, title, rows, empty_fields=()):
+    fields=list(dict.fromkeys(key for row in rows for key in row)) or empty_fields
     with (root/('T2D_'+title+'.csv')).open('w',newline='',encoding='utf8') as f:
         w=csv.DictWriter(f,fields)
         w.writeheader()
@@ -68,7 +68,11 @@ def aggregate(items):
     return total
 
 
-def report(root):
+BASELINES = {'D3': 'clean', 'D5': '0'}
+
+
+def report(root, *, group='', version=None, case_ids=None):
+    """Require every selected record. Only explicit filters narrow the manifest."""
     def read(p):
         return json.loads((root/p).read_bytes())
 
@@ -79,6 +83,19 @@ def report(root):
     scenarios, failures, perf, conf, summaries, macros = [],[],[],[],[],[]
     data={}
     versions=sorted(env['revisions'])
+    if version is not None:
+        if version not in versions:
+            raise ValueError(f'Unknown version {version}')
+        versions = [version]
+    if group:
+        cases = [r for r in cases if read('dataset/'+r['id']+'.json')['group'] == group]
+    if case_ids is not None:
+        wanted = set(case_ids)
+        cases = [r for r in cases if r['id'] in wanted]
+        if wanted != {r['id'] for r in cases}:
+            raise ValueError('Unknown case in selection')
+    if not cases or not versions:
+        raise ValueError('Empty case or version selection')
     for v in versions:
         data[v]={}
         hashes=(root/(v+'.json')).read_bytes()
@@ -87,7 +104,8 @@ def report(root):
             name=row['id']
             path=root/'predictions'/v/(name+'.json')
             identity=digest(manifest+config+v.encode()+name.encode()+hashes)
-            assert reusable(path,identity) and progress[name]==digest(path.read_bytes()),name
+            if not reusable(path,identity) or progress.get(name) != digest(path.read_bytes()):
+                raise ValueError(f'Missing or invalid prediction: {v}/{name}')
             raw=root/'dataset'/row['file']
             ann=root/'dataset'/(name+'.json')
             assert digest(raw.read_bytes())==row['input'] and digest(ann.read_bytes())==row['annotation']
@@ -152,24 +170,45 @@ def report(root):
         for row in block:
             for key in keys:
                 row.setdefault(key,0)
-    variations=[]
+    variations = []
+    diagnostics = {}
     for v,items in data.items():
+        bases = {}
+        missing = []
+        for item in items.values():
+            group_id = item['group']
+            if group_id in BASELINES and item['variant'] == BASELINES[group_id]:
+                key = group_id, item['family']
+                if key in bases:
+                    raise ValueError(f'Ambiguous baseline for {key}')
+                bases[key] = item
         for name,item in items.items():
-            if item['group'] not in ('D3','D5'):
+            if item['group'] not in BASELINES:
                 continue
-            base=items[name[:3]+f'{int(name[3:])//4*4:02}']
+            base = bases.get((item['group'], item['family']))
+            if base is None:
+                missing.append(name)
+                continue
             variations.append(dict(version=v,case=name,family=item['family'],variant=item['variant'],
                                    baseline=base['case'],baseline_exact=base['counts']['exact'],
                                    variant_exact=item['counts']['exact'],
                                    change=item['counts']['exact']-base['counts']['exact'],
                                    **item['scores']))
-    table(root,'Transformations',variations)
+        diagnostics[v] = dict(unavailable=len(missing), cases=missing)
+    (root/'T2D_Transformation_Diagnostics.json').write_text(
+        json.dumps(diagnostics, indent=2), encoding='utf8')
+    table(root,'Transformations',variations,
+          ['version','case','family','variant','baseline','baseline_exact','variant_exact','change',
+           *rates(Counter())])
     table(root,'Scenario_Metrics',scenarios)
     table(root,'Overall_Metrics',summaries)
     table(root,'Macro',macros)
     table(root,'Performance',perf)
-    table(root,'Confidence_Analysis',conf)
-    table(root,'Failure_Taxonomy',failures)
+    table(root,'Confidence_Analysis',conf,
+          confidence(dict(version=None,subset=None,families=None),[])[0].keys())
+    table(root,'Failure_Taxonomy',failures,
+          'version case group family scope rule variant format medium symptom input expected '
+          'prediction warnings error investigation'.split())
     for title,starts in [('Component',('component','label','duplicates','ties')),
                          ('Interface',('directed','undirected','wrong_pair','unmapped','reversed','high_wrong','silent')),
                          ('OCR',tuple(k+'_'+s for k in TEXT for s in ['matched','all'])),
@@ -229,6 +268,8 @@ def compare(root,data):
                     unavailable=len(names)-len(vals),mean_delta=delta,pp=delta*100 if metric!='ms' else None,
                     improved=sum(x['state']=='better' for x in vals),unchanged=sum(x['state']=='same' for x in vals),
                     regressed=sum(x['state']=='worse' for x in vals),low=lo,high=hi))
-    table(root,'Paired_Differences',deltas)
-    table(root,'Algorithm_Comparison',summary)
-    table(root,'Regression_Cases',regressions)
+    fields = 'pair subset metric case family before after difference state'.split()
+    table(root,'Paired_Differences',deltas,fields)
+    table(root,'Algorithm_Comparison',summary,
+          'pair subset metric paired unavailable mean_delta pp improved unchanged regressed low high'.split())
+    table(root,'Regression_Cases',regressions,fields)

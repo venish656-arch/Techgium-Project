@@ -118,4 +118,4 @@ if __name__=='__main__':
         run(root,[args.version] if args.version else list(REVS),args.group,args.action=='repeat')
     if args.action=='score':
         from .report import report
-        report(root)
+        report(root, group=args.group, version=args.version)
