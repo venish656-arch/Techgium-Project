@@ -1,23 +1,39 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Menu, Search, Sparkles, RefreshCw } from 'lucide-react';
-import { INITIAL_EMBEDDED_MODELS } from './data/embeddedModels';
+import { Menu, Search, Sparkles, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { INITIAL_PROJECTS } from './data/mockProject';
 import { threatforgeClient } from './api/threatforgeClient';
 import {
-  calculateModelMetrics,
-  runEmbeddedPipeline,
-  simulateTestCaseExecution,
+  calculateProjectMetrics,
+  mockExtractArchitecture,
+  mockAnalyzeProject,
+  mockValidateProject,
 } from './utils/analyzer';
 import { WelcomePage } from './pages/WelcomePage';
 import { Sidebar } from './components/Sidebar';
 import { OverviewCanvas } from './components/OverviewCanvas';
+import { ArchitectureReviewView } from './components/ArchitectureReviewView';
 import { HungarianMatchingView } from './components/HungarianMatchingView';
 import { StrideAttackTreeView } from './components/StrideAttackTreeView';
 import { SecurityValidationView } from './components/SecurityValidationView';
 import { ExportView } from './components/ExportView';
 import { IngestArtifactsView } from './components/IngestArtifactsView';
 
-const VALID_TABS = new Set(['overview', 'matching', 'stride', 'validation', 'export', 'ingest']);
+const VALID_TABS = new Set([
+  'overview',
+  'review',
+  'matching',
+  'stride',
+  'validation',
+  'export',
+  'ingest',
+]);
+
+const STAGE_STEPS = [
+  { id: 'REVIEW', label: '1. Review & Confirm Arch' },
+  { id: 'ANALYZED', label: '2. Source Analysis & STRIDE' },
+  { id: 'VALIDATED', label: '3. Simulated Validation' },
+];
 
 function WorkspaceApp() {
   const { tab } = useParams();
@@ -28,23 +44,25 @@ function WorkspaceApp() {
     navigate(nextTab === 'overview' ? '/app' : `/app/${nextTab}`);
   };
 
-  const [models, setModels] = useState(INITIAL_EMBEDDED_MODELS);
-  const [activeModelId, setActiveModelId] = useState(INITIAL_EMBEDDED_MODELS[0].id);
+  const [projects, setProjects] = useState(INITIAL_PROJECTS);
+  const [activeProjectId, setActiveProjectId] = useState(INITIAL_PROJECTS[0].project_id);
   const [selectedComponentId, setSelectedComponentId] = useState(
-    INITIAL_EMBEDDED_MODELS[0].components[0].id
+    INITIAL_PROJECTS[0].architecture.components[0]?.id || null
   );
   const [selectedThreatId, setSelectedThreatId] = useState(
-    INITIAL_EMBEDDED_MODELS[0].threats[0].id
+    INITIAL_PROJECTS[0].plan?.threats[0]?.id || null
   );
   const [validationThreatFilter, setValidationThreatFilter] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isScanning, setIsScanning] = useState(false);
-  const [runningTestId, setRunningTestId] = useState(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
+  const [apiError, setApiError] = useState(null); // { message, retryAction }
   const [pipelineBanner, setPipelineBanner] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [backendStatus, setBackendStatus] = useState({
     connected: false,
-    mode: 'Local Simulation Engine',
+    mode: 'Mock Simulation Mode',
   });
 
   useEffect(() => {
@@ -57,126 +75,159 @@ function WorkspaceApp() {
     };
   }, []);
 
-  const activeModel = useMemo(
-    () => models.find((m) => m.id === activeModelId) || models[0],
-    [models, activeModelId]
+  const activeProject = useMemo(
+    () => projects.find((p) => p.project_id === activeProjectId) || projects[0],
+    [projects, activeProjectId]
   );
 
-  const metrics = useMemo(() => calculateModelMetrics(activeModel), [activeModel]);
+  const metrics = useMemo(() => calculateProjectMetrics(activeProject), [activeProject]);
 
-  const handleSelectModel = (modelId) => {
-    const next = models.find((m) => m.id === modelId);
-    setActiveModelId(modelId);
+  const updateActiveProject = (updater) => {
+    setProjects((prev) =>
+      prev.map((p) => (p.project_id === activeProject.project_id ? updater(p) : p))
+    );
+  };
+
+  const handleSelectProject = (projectId) => {
+    const next = projects.find((p) => p.project_id === projectId);
+    setActiveProjectId(projectId);
     setValidationThreatFilter(null);
     setPipelineBanner('');
+    setApiError(null);
     if (next) {
-      setSelectedComponentId(next.components[0]?.id || null);
-      setSelectedThreatId(next.threats[0]?.id || null);
+      setSelectedComponentId(next.architecture?.components[0]?.id || null);
+      setSelectedThreatId(next.plan?.threats[0]?.id || null);
+      if (next.stage === 'REVIEW' && !next.plan) {
+        setActiveTab('review');
+      }
+    }
+  };
+
+  // Step 1-2: Create project & extract architecture for review
+  const handleExtractProject = async (payload) => {
+    setApiError(null);
+    setIsExtracting(true);
+    setPipelineBanner('Extracting architecture components and interfaces (T2)...');
+
+    try {
+      let created;
+      if (backendStatus.connected) {
+        created = await threatforgeClient.createProject({
+          name: payload.name,
+          target_mcu: payload.targetMcu,
+          description: payload.description,
+          architecture_filename: payload.architectureFile?.name,
+          source_filenames: payload.sourceFiles.map((f) => f.name),
+        });
+      } else {
+        created = mockExtractArchitecture(payload);
+      }
+
+      setProjects((prev) => [created, ...prev]);
+      setActiveProjectId(created.project_id);
+      setSelectedComponentId(created.architecture?.components[0]?.id || null);
+      setSelectedThreatId(null);
+      setValidationThreatFilter(null);
+      setActiveTab('review');
+      setPipelineBanner('Architecture extracted. Review, edit, and confirm before running source analysis.');
+    } catch (err) {
+      setApiError({
+        message: `Backend error creating project: ${err.message}`,
+        retry: () => handleExtractProject(payload),
+      });
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  // Step 3-4: Save edited architecture (clears stale analysis & validation results)
+  const handleSaveArchitecture = (updatedArch) => {
+    updateActiveProject((proj) => ({
+      ...proj,
+      revision: (proj.revision || 1) + 1,
+      stage: 'REVIEW',
+      architecture_confirmed: true,
+      architecture: updatedArch,
+      plan: null,
+      validation: null,
+    }));
+    setPipelineBanner('Architecture saved. Prior analysis & validation cleared—ready for Source Analysis.');
+  };
+
+  // Step 5-7: Run Source Analysis (T3)
+  const handleRunAnalysis = async (archOverride = null) => {
+    setApiError(null);
+    setIsAnalyzing(true);
+    setPipelineBanner('Running C/C++ source analysis, Hungarian matching, and STRIDE risk scoring...');
+
+    const archToAnalyze = archOverride || activeProject.architecture;
+
+    try {
+      let analyzed;
+      if (backendStatus.connected) {
+        analyzed = await threatforgeClient.analyzeProject(activeProject.project_id, archToAnalyze);
+      } else {
+        analyzed = mockAnalyzeProject({
+          ...activeProject,
+          architecture: archToAnalyze,
+        });
+      }
+
+      updateActiveProject(() => analyzed);
+      setSelectedThreatId(analyzed.plan?.threats[0]?.id || null);
+      setActiveTab('matching');
+      setPipelineBanner(
+        `Analysis complete: ${analyzed.plan?.mappings?.length || 0} interfaces mapped, ${analyzed.plan?.threats?.length || 0} STRIDE items.`
+      );
+    } catch (err) {
+      setApiError({
+        message: `Backend error during source analysis: ${err.message}`,
+        retry: () => handleRunAnalysis(archOverride),
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // Step 8-9: Run Simulated Validation (T4)
+  const handleRunValidation = async () => {
+    if (!activeProject.plan) return;
+    setApiError(null);
+    setIsValidating(true);
+    setPipelineBanner('Running T4 simulated policy validation...');
+
+    try {
+      let validated;
+      if (backendStatus.connected) {
+        validated = await threatforgeClient.validateProject(activeProject);
+      } else {
+        validated = mockValidateProject(activeProject);
+      }
+
+      updateActiveProject(() => validated);
+      setPipelineBanner(
+        `Validation complete: ${validated.validation?.summary?.pass_count || 0} PASS, ${validated.validation?.summary?.fail_count || 0} FAIL.`
+      );
+    } catch (err) {
+      setApiError({
+        message: `Backend error during validation: ${err.message}`,
+        retry: handleRunValidation,
+      });
+    } finally {
+      setIsValidating(false);
     }
   };
 
   const handleUpdateThreatStatus = (threatId, nextStatus) => {
-    setModels((prev) =>
-      prev.map((model) => {
-        if (model.id !== activeModel.id) return model;
-        return {
-          ...model,
-          threats: model.threats.map((threat) =>
-            threat.id === threatId ? { ...threat, status: nextStatus } : threat
-          ),
-        };
-      })
-    );
-  };
-
-  const handleCreateModel = async (input) => {
-    setIsScanning(true);
-    setPipelineBanner('Running CV/ARXML parser -> C/C++ static AST -> Hungarian matching...');
-    const remoteResult = await threatforgeClient.runArtifactPipeline(input);
-    const synthesized = remoteResult || runEmbeddedPipeline(input);
-
-    setModels((prev) => [synthesized, ...prev]);
-    setActiveModelId(synthesized.id);
-    setSelectedComponentId(synthesized.components[0]?.id || null);
-    setSelectedThreatId(synthesized.threats[0]?.id || null);
-    setValidationThreatFilter(null);
-    setActiveTab('matching');
-    setIsScanning(false);
-    setPipelineBanner(
-      `Pipeline complete: ${synthesized.hungarianMatches.length} Hungarian matches, ${synthesized.threats.length} STRIDE threats, ${synthesized.testCases.length} validation tests.`
-    );
-  };
-
-  const handleReScan = () => {
-    if (isScanning) return;
-    setIsScanning(true);
-    setPipelineBanner('Re-running Hungarian component matching & STRIDE attack tree evaluation...');
-    setTimeout(() => {
-      setIsScanning(false);
-      setPipelineBanner(
-        `Verified ${activeModel.hungarianMatches.length} component-to-firmware links and ${metrics.open + metrics.inProgress} open STRIDE threats.`
-      );
-    }, 600);
-  };
-
-  const handleRunSingleTest = async (testId) => {
-    const tc = activeModel.testCases.find((item) => item.id === testId);
-    if (!tc) return;
-    setRunningTestId(testId);
-    const linkedThreat = activeModel.threats.find((t) => t.id === tc.threatId);
-    const remoteRes = await threatforgeClient.executeValidationTest(tc, linkedThreat?.status);
-
-    setTimeout(() => {
-      const result = remoteRes || simulateTestCaseExecution(tc, linkedThreat);
-      setModels((prev) =>
-        prev.map((model) => {
-          if (model.id !== activeModel.id) return model;
-          return {
-            ...model,
-            testCases: model.testCases.map((item) =>
-              item.id === testId
-                ? {
-                    ...item,
-                    lastRunStatus: result.status,
-                    lastRunDuration: result.duration,
-                    simulationLog: result.log,
-                  }
-                : item
-            ),
-          };
-        })
-      );
-      setRunningTestId(null);
-    }, 450);
-  };
-
-  const handleRunAllTests = () => {
-    if (runningTestId) return;
-    setRunningTestId('ALL');
-    setPipelineBanner(`Executing ${activeModel.testCases.length} security tests in ${activeModel.environment}...`);
-
-    setTimeout(() => {
-      setModels((prev) =>
-        prev.map((model) => {
-          if (model.id !== activeModel.id) return model;
-          return {
-            ...model,
-            testCases: model.testCases.map((tc) => {
-              const linkedThreat = model.threats.find((t) => t.id === tc.threatId);
-              const result = simulateTestCaseExecution(tc, linkedThreat);
-              return {
-                ...tc,
-                lastRunStatus: result.status,
-                lastRunDuration: result.duration,
-                simulationLog: result.log,
-              };
-            }),
-          };
-        })
-      );
-      setRunningTestId(null);
-      setPipelineBanner('Controlled simulation suite completed.');
-    }, 700);
+    updateActiveProject((proj) => ({
+      ...proj,
+      plan: {
+        ...proj.plan,
+        threats: proj.plan.threats.map((t) =>
+          t.id === threatId ? { ...t, status: nextStatus } : t
+        ),
+      },
+    }));
   };
 
   const handleJumpToThreat = (threatId) => {
@@ -189,23 +240,21 @@ function WorkspaceApp() {
     setActiveTab('validation');
   };
 
-  const handleSelectComponentFromMatching = (componentId) => {
-    setSelectedComponentId(componentId);
-    setActiveTab('overview');
-  };
+  const searchSupported = ['overview', 'review', 'matching', 'stride', 'validation'].includes(
+    activeTab
+  );
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden w-full flex bg-slate-50 text-slate-900">
       <Sidebar
-        models={models}
-        activeModelId={activeModel.id}
-        onSelectModel={handleSelectModel}
+        projects={projects}
+        activeProject={activeProject}
+        onSelectProject={handleSelectProject}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        onOpenNewModal={() => setActiveTab('ingest')}
-        threatCount={activeModel.threats.length}
-        vulnerableTestCount={metrics.vulnerableTests}
-        backendStatus={backendStatus}
+        onOpenNewProject={() => setActiveTab('ingest')}
+        threatCount={activeProject.plan?.threats?.length || 0}
+        failCount={metrics.failCount}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -216,7 +265,7 @@ function WorkspaceApp() {
         }`}
       >
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md">
-          {/* Top Title Row — aligned with Sidebar logo header */}
+          {/* Top Title Row */}
           <div className="h-[76px] border-b border-slate-200 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -229,40 +278,46 @@ function WorkspaceApp() {
               </button>
               <div className="min-w-0">
                 <h1 className="truncate font-display text-base sm:text-lg font-bold text-slate-900">
-                  {activeModel.name}
+                  {activeProject.name}
                 </h1>
-                <p className="truncate text-xs text-slate-500 mt-0.5">{activeModel.description}</p>
+                <p className="truncate text-xs text-slate-500 mt-0.5">{activeProject.description}</p>
               </div>
             </div>
           </div>
 
-          {/* Action & Search Toolbar Row — cleanly below title */}
+          {/* Action & Search Toolbar Row */}
           <div className="border-b border-slate-200 bg-slate-50/75 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[220px] max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  if (e.target.value && activeTab !== 'stride') {
-                    setActiveTab('stride');
-                  }
-                }}
-                placeholder="Search CWE, function, threat..."
-                className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
-              />
-            </div>
+            {searchSupported ? (
+              <div className="relative flex-1 min-w-[220px] max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search components, interfaces, functions, threats..."
+                  className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+            ) : (
+              <div className="font-mono text-xs text-slate-500">
+                Mode: <strong className="text-slate-700">{backendStatus.mode}</strong>
+              </div>
+            )}
 
             <div className="flex items-center gap-2.5 ml-auto">
               <button
                 type="button"
-                onClick={handleReScan}
-                disabled={isScanning}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-60 cursor-pointer transition-colors"
+                onClick={() => handleRunAnalysis()}
+                disabled={isAnalyzing || !activeProject.architecture_confirmed}
+                title={
+                  !activeProject.architecture_confirmed
+                    ? 'Confirm architecture in Review & Edit Arch first'
+                    : 'Run source analysis'
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition-colors"
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-blue-600 ${isScanning ? 'animate-spin' : ''}`} />
-                {isScanning ? 'Analyzing...' : 'Run Pipeline'}
+                <RefreshCw className={`h-3.5 w-3.5 text-blue-600 ${isAnalyzing ? 'animate-spin' : ''}`} />
+                {isAnalyzing ? 'Analyzing...' : 'Run Analysis'}
               </button>
 
               <button
@@ -271,12 +326,28 @@ function WorkspaceApp() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 font-mono text-xs font-semibold text-white shadow-sm hover:bg-blue-700 cursor-pointer transition-colors"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Ingest Artifacts
+                Upload / New Project
               </button>
             </div>
           </div>
 
-          {pipelineBanner && (
+          {apiError && (
+            <div className="border-b border-rose-200 bg-rose-50 px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3 text-xs text-rose-800">
+              <span className="inline-flex items-center gap-2 font-mono font-semibold">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {apiError.message}
+              </span>
+              <button
+                type="button"
+                onClick={apiError.retry}
+                className="rounded border border-rose-300 bg-white px-3 py-1 font-mono text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {pipelineBanner && !apiError && (
             <div className="border-b border-blue-100 bg-blue-50/80 px-6 lg:px-8 py-2 font-mono text-xs font-medium text-blue-800">
               {pipelineBanner}
             </div>
@@ -285,58 +356,73 @@ function WorkspaceApp() {
 
         <main
           className={`flex-1 w-full ${
-            activeTab === 'ingest'
-              ? 'p-4 sm:p-5 min-h-0 flex flex-col overflow-hidden'
-              : 'p-4 sm:p-6 lg:p-8'
+            activeTab === 'ingest' ? 'p-4 sm:p-5 min-h-0 flex flex-col' : 'p-4 sm:p-6 lg:p-8'
           }`}
         >
           {activeTab === 'overview' && (
             <OverviewCanvas
-              model={activeModel}
+              project={activeProject}
               metrics={metrics}
               selectedComponentId={selectedComponentId}
               onSelectComponent={setSelectedComponentId}
               onSelectThreat={handleJumpToThreat}
               onNavigateTab={setActiveTab}
+              searchQuery={searchQuery}
+            />
+          )}
+
+          {activeTab === 'review' && (
+            <ArchitectureReviewView
+              project={activeProject}
+              onSaveArchitecture={handleSaveArchitecture}
+              onConfirmAndAnalyze={handleRunAnalysis}
+              isAnalyzing={isAnalyzing}
+              searchQuery={searchQuery}
             />
           )}
 
           {activeTab === 'matching' && (
             <HungarianMatchingView
-              model={activeModel}
-              onSelectComponentAndView={handleSelectComponentFromMatching}
+              project={activeProject}
+              onSelectInterfaceComponent={(compId) => {
+                setSelectedComponentId(compId);
+                setActiveTab('overview');
+              }}
+              searchQuery={searchQuery}
             />
           )}
 
           {activeTab === 'stride' && (
             <StrideAttackTreeView
-              threats={activeModel.threats}
+              project={activeProject}
               selectedThreatId={selectedThreatId}
               onSelectThreat={setSelectedThreatId}
               onUpdateThreatStatus={handleUpdateThreatStatus}
               onJumpToValidation={handleJumpToValidation}
               searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
             />
           )}
 
           {activeTab === 'validation' && (
             <SecurityValidationView
-              model={activeModel}
+              project={activeProject}
               metrics={metrics}
               selectedThreatFilterId={validationThreatFilter}
               onClearThreatFilter={() => setValidationThreatFilter(null)}
-              onRunSingleTest={handleRunSingleTest}
-              onRunAllTests={handleRunAllTests}
-              runningTestId={runningTestId}
+              onRunValidation={handleRunValidation}
+              isValidating={isValidating}
+              searchQuery={searchQuery}
             />
           )}
 
-          {activeTab === 'export' && <ExportView model={activeModel} />}
+          {activeTab === 'export' && <ExportView project={activeProject} />}
 
           {activeTab === 'ingest' && (
             <IngestArtifactsView
-              onCreateModel={handleCreateModel}
+              onExtractProject={handleExtractProject}
               onCancel={() => setActiveTab('overview')}
+              isLoading={isExtracting}
             />
           )}
         </main>

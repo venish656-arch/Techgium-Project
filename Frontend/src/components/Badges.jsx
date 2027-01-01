@@ -21,11 +21,17 @@ const ZONE_STYLES = {
   'Restricted Data Tier': 'bg-teal-50 text-teal-700 border-teal-200',
 };
 
-const TEST_RESULT_STYLES = {
-  Passed: 'bg-teal-50 text-teal-700 border-teal-200',
-  Vulnerable: 'bg-rose-50 text-rose-700 border-rose-200',
-  'Running...': 'bg-blue-50 text-blue-700 border-blue-200',
-  'Not Run': 'bg-slate-100 text-slate-700 border-slate-200',
+const MATCH_STATUS_STYLES = {
+  MATCHED: 'bg-teal-50 text-teal-700 border-teal-200',
+  REVIEW: 'bg-amber-50 text-amber-700 border-amber-200',
+  UNMATCHED: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
+const VERDICT_STYLES = {
+  PASS: 'bg-teal-50 text-teal-700 border-teal-200',
+  FAIL: 'bg-rose-50 text-rose-700 border-rose-200',
+  ERROR: 'bg-amber-50 text-amber-800 border-amber-200',
+  UNTESTED: 'bg-slate-100 text-slate-700 border-slate-200',
 };
 
 export function SeverityBadge({ severity }) {
@@ -72,11 +78,20 @@ export function ZoneBadge({ zone }) {
   );
 }
 
-export function TestResultBadge({ status }) {
-  const cls = TEST_RESULT_STYLES[status] || TEST_RESULT_STYLES['Not Run'];
+export function MatchStatusBadge({ status }) {
+  const cls = MATCH_STATUS_STYLES[status] || MATCH_STATUS_STYLES.UNMATCHED;
   return (
     <span className={`inline-flex items-center rounded border px-2.5 py-0.5 font-mono text-xs font-semibold ${cls}`}>
       {status}
+    </span>
+  );
+}
+
+export function VerdictBadge({ verdict }) {
+  const cls = VERDICT_STYLES[verdict] || VERDICT_STYLES.UNTESTED;
+  return (
+    <span className={`inline-flex items-center rounded border px-2.5 py-0.5 font-mono text-xs font-semibold ${cls}`}>
+      {verdict}
     </span>
   );
 }

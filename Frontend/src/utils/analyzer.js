@@ -1,422 +1,389 @@
-import { SEVERITY_ORDER, STRIDE_CATEGORIES } from '../data/embeddedModels.js';
+import { STRIDE_CATEGORIES } from '../data/mockProject.js';
 
-const SEVERITY_WEIGHTS = {
-  Critical: 24,
-  High: 14,
-  Medium: 7,
-  Low: 3,
-};
+export function classifyRiskSeverity(riskScore) {
+  const score = Number(riskScore) || 0;
+  if (score >= 17) return 'Critical';
+  if (score >= 10) return 'High';
+  if (score >= 5) return 'Medium';
+  return 'Low';
+}
 
-export function calculateModelMetrics(model) {
-  const threats = model?.threats || [];
-  const testCases = model?.testCases || [];
-  const matches = model?.hungarianMatches || [];
-  const components = model?.components || [];
+export function getMatchingStatus(similarity) {
+  const pct = (Number(similarity) || 0) * 100;
+  if (pct >= 75) return 'MATCHED';
+  if (pct >= 50) return 'REVIEW';
+  return 'UNMATCHED';
+}
 
-  const total = threats.length;
-  const mitigated = threats.filter((t) => t.status === 'Mitigated').length;
-  const inProgress = threats.filter((t) => t.status === 'In Progress').length;
-  const open = threats.filter((t) => t.status === 'Open').length;
+export function calculateProjectMetrics(project) {
+  const components = project?.architecture?.components || [];
+  const interfaces = project?.architecture?.interfaces || [];
+  const functions = project?.plan?.functions || [];
+  const mappings = project?.plan?.mappings || [];
+  const threats = project?.plan?.threats || [];
+  const cases = project?.plan?.cases || [];
+  const results = project?.validation?.results || [];
 
-  const rawPenalty = threats.reduce((acc, threat) => {
-    const base = SEVERITY_WEIGHTS[threat.severity] || 5;
-    if (threat.status === 'Mitigated') return acc + base * 0.1;
-    if (threat.status === 'In Progress') return acc + base * 0.6;
-    return acc + base;
-  }, 0);
+  const matchedCount = mappings.filter((m) => m.status === 'MATCHED').length;
+  const reviewCount = mappings.filter((m) => m.status === 'REVIEW').length;
+  const unmatchedCount = mappings.filter((m) => m.status === 'UNMATCHED').length;
 
-  const riskScore = total === 0 ? 0 : Math.min(100, Math.round(rawPenalty));
-  const riskGrade =
-    riskScore >= 75
-      ? 'Critical Exposure'
-      : riskScore >= 45
-        ? 'Elevated Risk'
-        : riskScore >= 20
-          ? 'Moderate Risk'
-          : 'Validated & Hardened';
+  // Risk calculation: use backend-provided risk_score if present, else likelihood * impact (max 25)
+  const normalizedThreats = threats.map((t) => {
+    const likelihood = Number(t.likelihood) || 1;
+    const impact = Number(t.impact) || 1;
+    const risk_score = t.risk_score !== undefined ? Number(t.risk_score) : likelihood * impact;
+    const severity = t.severity || classifyRiskSeverity(risk_score);
+    return { ...t, likelihood, impact, risk_score, severity };
+  });
+
+  const maxRiskScore = normalizedThreats.reduce(
+    (max, t) => (t.status !== 'Mitigated' && t.risk_score > max ? t.risk_score : max),
+    0
+  );
+  const avgRiskScore =
+    normalizedThreats.length === 0
+      ? 0
+      : Number(
+          (
+            normalizedThreats.reduce((sum, t) => sum + t.risk_score, 0) /
+            normalizedThreats.length
+          ).toFixed(1)
+        );
 
   const severityCounts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
-  threats.forEach((t) => {
-    if (t.status !== 'Mitigated' && severityCounts[t.severity] !== undefined) {
+  normalizedThreats.forEach((t) => {
+    if (severityCounts[t.severity] !== undefined) {
       severityCounts[t.severity] += 1;
     }
   });
 
   const strideCoverage = STRIDE_CATEGORIES.map((cat) => {
-    const matching = threats.filter((t) => t.stride === cat.id);
+    const matching = normalizedThreats.filter((t) => t.stride === cat.id);
     const active = matching.filter((t) => t.status !== 'Mitigated').length;
     return { ...cat, total: matching.length, active };
   });
 
-  const mitigationPercent = total === 0 ? 100 : Math.round((mitigated / total) * 100);
-  const matchRate =
-    components.length === 0 ? 0 : Math.min(100, Math.round((matches.length / components.length) * 100));
+  const passCount = results.filter((r) => r.verdict === 'PASS').length;
+  const failCount = results.filter((r) => r.verdict === 'FAIL').length;
+  const errorCount = results.filter((r) => r.verdict === 'ERROR').length;
+  const untestedCount = normalizedThreats.filter((t) => !t.has_validation_case).length;
 
-  const passedTests = testCases.filter((tc) => tc.lastRunStatus === 'Passed').length;
-  const vulnerableTests = testCases.filter((tc) => tc.lastRunStatus === 'Vulnerable').length;
+  const matchRate =
+    interfaces.length === 0
+      ? 0
+      : Math.round((matchedCount / interfaces.length) * 100);
 
   return {
-    total,
-    mitigated,
-    inProgress,
-    open,
-    riskScore,
-    riskGrade,
+    totalComponents: components.length,
+    totalInterfaces: interfaces.length,
+    parsedFunctions: functions.length,
+    matchedInterfaces: matchedCount,
+    reviewInterfaces: reviewCount,
+    unmatchedInterfaces: unmatchedCount,
+    matchRate,
+    totalThreats: normalizedThreats.length,
+    maxRiskScore,
+    avgRiskScore,
+    riskGrade: classifyRiskSeverity(maxRiskScore || 1),
     severityCounts,
     strideCoverage,
-    mitigationPercent,
-    matchRate,
-    passedTests,
-    vulnerableTests,
-    totalTests: testCases.length,
+    totalCases: cases.length,
+    passCount,
+    failCount,
+    errorCount,
+    untestedCount,
   };
 }
 
-const EMBEDDED_PATTERNS = [
-  {
-    keywords: ['can', 'can-fd', 'canopen', 'flexray', 'lin', 'secoc'],
-    component: {
-      name: 'CAN_Bus_Interface_Swc',
-      source: 'AUTOSAR ARXML + CV',
-      type: 'Bus Interface',
-      zone: 'DMZ',
-      bus: 'CAN-FD 5Mbps',
-      summary: 'Receives and arbitrates cyclic CAN/CAN-FD frames across ECU domains.',
-    },
-    fn: {
-      name: 'CanIf_RxIndication()',
-      file: 'can_if_driver.c:74',
-      complexity: 9,
-      findings: ['Missing SecOC MAC verification on bridged frames'],
-    },
-    signalLink: 'CanIf_RxPdu -> CanIf_RxIndication',
-    confidence: 0.96,
-    threat: {
-      title: 'Unauthenticated CAN Frame Spoofing & Arbitration Injection',
-      stride: 'Spoofing',
-      severity: 'High',
-      cwe: 'CWE-306',
-      likelihood: 'High',
-      impact: 'High',
-      description:
-        'CAN frames lack cryptographic authentication, allowing compromised ECUs or OBD-II dongles to inject spoofed control PDUs.',
-      mitigation:
-        'Deploy AUTOSAR SecOC truncated AES-CMAC authentication with freshness value synchronization and strict hardware ID filtering.',
-      controlCode: 'AUTOSAR SecOC CMAC + HW ID Filter',
-      attackTree: {
-        rootGoal: 'Inject Spoofed Control Signals onto CAN Bus',
-        gate: 'AND',
-        branches: [
-          {
-            step: 'Access Physical or Bridged CAN Segment',
-            gate: 'OR',
-            leaves: ['Physical OBD-II transceiver tap', 'Compromised gateway peer ECU'],
-          },
-          {
-            step: 'Replay Valid Arbitration ID',
-            gate: 'AND',
-            leaves: ['No SecOC MAC check in CanIf_RxIndication()'],
-          },
-        ],
-      },
-    },
-    testCase: {
-      title: 'Spoofed CAN PDU Injection Without SecOC MAC',
-      environment: 'Virtual CAN (vcan0) Simulator',
-      method: 'Transmit control arbitration ID with zeroed MAC trailer and verify receiver drops PDU',
-      expected: 'Frame rejected by SecOC_Verify() and counter incremented',
-    },
-  },
-  {
-    keywords: ['uds', 'diag', 'doip', 'obd', 'strcpy', 'memcpy', 'sprintf', 'buffer'],
-    component: {
-      name: 'UdsDiag_Service_Swc',
-      source: 'AUTOSAR ARXML',
-      type: 'Diagnostic Service',
+/**
+ * Mock T2 Extractor: produces an editable Architecture object from uploaded files.
+ */
+export function mockExtractArchitecture({ name, targetMcu, description, architectureFile, sourceFiles }) {
+  const id = `proj-${Date.now()}`;
+  const archName = architectureFile?.name || 'System_Architecture.arxml';
+  const baseComponents = [
+    {
+      id: 'comp-ext-ingress',
+      name: 'External_Comm_Ingress',
+      type: 'External Interface',
       zone: 'Untrusted',
-      bus: 'ISO-TP / DoIP',
-      summary: 'Handles external UDS diagnostic sessions, memory reads, and routine controls.',
+      summary: `Extracted from ${archName}: external diagnostic and telemetry ingress.`,
     },
-    fn: {
-      name: 'Uds_ProcessPayload()',
-      file: 'uds_diag.c:31',
-      complexity: 12,
-      findings: ['CWE-120 unsafe memory copy without length cap'],
+    {
+      id: 'comp-main-ecu',
+      name: `${name.replace(/\s+/g, '_')}_Core`,
+      type: 'AUTOSAR SWC',
+      zone: 'DMZ',
+      summary: `Primary controller parsed from ${archName} targeting ${targetMcu || 'Embedded MCU'}.`,
     },
-    signalLink: 'Dcm_RxPdu -> Uds_ProcessPayload',
-    confidence: 0.94,
-    threat: {
-      title: 'Memory Corruption via Unbounded Diagnostic Payload Copy',
-      stride: 'Elevation of Privilege',
-      severity: 'Critical',
-      cwe: 'CWE-120',
-      likelihood: 'High',
-      impact: 'Critical',
-      description:
-        'Static analysis detected unsafe copy patterns (`memcpy`/`strcpy`) operating on external diagnostic buffers without length validation.',
-      mitigation:
-        'Validate PDU payload lengths against fixed buffer bounds before copying, enable compiler stack protectors, and enforce MPU NX regions.',
-      controlCode: 'Strict Bounds Validation + Stack Canary',
-      attackTree: {
-        rootGoal: 'Hijack ECU Control Flow via Diagnostic Buffer Overflow',
-        gate: 'AND',
-        branches: [
-          {
-            step: 'Send Oversized ISO-TP Multi-Frame Request',
-            gate: 'AND',
-            leaves: ['Exceed target stack buffer capacity', 'Overwrite return address'],
-          },
-        ],
-      },
-    },
-    testCase: {
-      title: 'Oversized Diagnostic Frame Boundary Fuzzing',
-      environment: 'QEMU ECU + Virtual ISO-TP',
-      method: 'Send 256-byte UDS request against 64-byte diagnostic buffer',
-      expected: 'NRC 0x13 returned; zero stack corruption or fault trap',
-    },
-  },
-  {
-    keywords: ['ota', 'boot', 'flash', 'firmware', 'update', 'crc', 'ecdsa'],
-    component: {
+    {
+      id: 'comp-ota-boot',
       name: 'SecureBoot_OtaManager',
-      source: 'CV Diagram + ARXML',
       type: 'Bootloader',
       zone: 'Privileged Mesh',
-      bus: 'Dual-Bank Flash',
-      summary: 'Verifies and commits firmware updates to non-volatile flash memory.',
+      summary: 'Manages firmware staging and flash verification.',
     },
-    fn: {
-      name: 'Boot_VerifyImage()',
-      file: 'secure_boot.c:55',
-      complexity: 10,
-      findings: ['Missing asymmetric signature or rollback counter enforcement'],
-    },
-    signalLink: 'Boot_StageImage -> Boot_VerifyImage',
-    confidence: 0.92,
-    threat: {
-      title: 'Unauthorized Firmware Modification or Version Rollback',
-      stride: 'Tampering',
-      severity: 'Critical',
-      cwe: 'CWE-345',
-      likelihood: 'Medium',
-      impact: 'Critical',
-      description:
-        'Without hardware-anchored asymmetric signature verification and monotonic rollback counters, attackers can flash tampered or downgraded binaries.',
-      mitigation:
-        'Enforce ECDSA-P256 verification against OTP/HSM root keys and store monotonic anti-rollback counters in tamper-protected NVM.',
-      controlCode: 'ECDSA Secure Boot + Anti-Rollback NVM',
-      attackTree: {
-        rootGoal: 'Execute Unsigned or Downgraded Firmware Image',
-        gate: 'OR',
-        branches: [
-          { step: 'Flash Modified Image', gate: 'AND', leaves: ['Bypass weak CRC check'] },
-          { step: 'Flash Older Vulnerable Build', gate: 'AND', leaves: ['Missing anti-rollback check'] },
-        ],
-      },
-    },
-    testCase: {
-      title: 'Tampered Firmware Image & Rollback Rejection Test',
-      environment: 'Virtual Flash Bootloader Harness',
-      method: 'Flip 1 byte in payload and submit older version header to Boot_VerifyImage()',
-      expected: 'Bootloader aborts flash write and preserves active bank',
-    },
-  },
-  {
-    keywords: ['jtag', 'swd', 'uart', 'debug', 'spi', 'i2c', 'hsm', 'key'],
-    component: {
-      name: 'Debug_And_Key_Interface',
-      source: 'CV Diagram',
-      type: 'Hardware Interface',
+    {
+      id: 'comp-safety-actuator',
+      name: 'Safety_Actuator_Core',
+      type: 'Safety MCU',
       zone: 'Restricted Data Tier',
-      bus: 'JTAG / SWD / UART',
-      summary: 'On-chip debug headers and non-volatile cryptographic key storage.',
+      summary: 'Safety-critical actuation control loop.',
     },
-    fn: {
-      name: 'Debug_CheckPortLock()',
-      file: 'mcu_security_cfg.c:19',
-      complexity: 5,
-      findings: ['Debug interface lock status unverified at startup'],
+  ];
+
+  const baseInterfaces = [
+    {
+      id: 'if-ingress-core',
+      name: 'Diag_Command_Rx',
+      source_id: 'comp-ext-ingress',
+      target_id: 'comp-main-ecu',
+      protocol: 'CAN-FD / DoIP',
+      direction: 'BIDIRECTIONAL',
+      data_type: 'DiagFrame_t',
+      fields: 'service_id, length, payload[]',
+      confidence: 0.91,
+      warnings: [],
     },
-    signalLink: 'SWD_Header -> Debug_CheckPortLock',
-    confidence: 0.89,
-    threat: {
-      title: 'Firmware & Key Extraction via Exposed JTAG/SWD Debug Port',
-      stride: 'Information Disclosure',
-      severity: 'High',
-      cwe: 'CWE-1191',
-      likelihood: 'Medium',
-      impact: 'High',
-      description:
-        'Unlocked JTAG/SWD or debug UART headers allow physical memory readout of firmware IP and embedded secrets.',
-      mitigation:
-        'Enable irreversible readout protection (RDP Level 2 / JTAG fuse lock) in production provisioning and authenticate debug sessions via HSM challenge.',
-      controlCode: 'Production Debug Fuse Lock (RDP L2)',
-      attackTree: {
-        rootGoal: 'Dump Flash Memory and Embedded Keys via Physical Probe',
+    {
+      id: 'if-core-ota',
+      name: 'Ota_Image_Verify',
+      source_id: 'comp-main-ecu',
+      target_id: 'comp-ota-boot',
+      protocol: 'Internal RTE',
+      direction: 'UNIDIRECTIONAL',
+      data_type: 'OtaHeader_t',
+      fields: 'magic, size, crc32, signature',
+      confidence: 0.86,
+      warnings: [],
+    },
+    {
+      id: 'if-core-safety',
+      name: 'Actuator_Torque_Cmd',
+      source_id: 'comp-main-ecu',
+      target_id: 'comp-safety-actuator',
+      protocol: 'SPI / Internal Bus',
+      direction: 'UNIDIRECTIONAL',
+      data_type: 'TorqueCmd_t',
+      fields: 'torque_nm, crc, counter',
+      confidence: 0.69,
+      warnings: ['Verify SPI frame checksum field in source code'],
+    },
+  ];
+
+  return {
+    version: '1.0',
+    project_id: id,
+    name: name.trim(),
+    target_mcu: targetMcu.trim() || 'AUTOSAR Classic / Embedded C++',
+    description:
+      description?.trim() ||
+      `Extracted from ${archName} with ${sourceFiles.length} firmware source file(s).`,
+    revision: 1,
+    stage: 'REVIEW',
+    architecture_confirmed: false,
+    modes: { t2: 'mock', t3: 'mock', t4: 'mock' },
+    uploaded_files: {
+      architecture: architectureFile
+        ? { name: architectureFile.name, size: architectureFile.size }
+        : null,
+      sources: sourceFiles.map((f) => ({ name: f.name, size: f.size })),
+    },
+    architecture: {
+      warnings: [
+        `Mock T2 extracted ${baseComponents.length} components and ${baseInterfaces.length} interfaces from ${archName}. Review and edit before running analysis.`,
+      ],
+      components: baseComponents,
+      interfaces: baseInterfaces,
+    },
+    plan: null,
+    validation: null,
+  };
+}
+
+/**
+ * Mock T3 Analyzer: maps confirmed architecture interfaces to source functions & STRIDE threats.
+ */
+export function mockAnalyzeProject(project) {
+  const interfaces = project.architecture?.interfaces || [];
+  const sourceFiles = project.uploaded_files?.sources || [];
+  const defaultFile = sourceFiles[0]?.name || 'firmware_main.c';
+
+  const functions = interfaces.slice(0, Math.max(1, interfaces.length - 1)).map((iface, idx) => ({
+    id: `fn-${idx + 1}`,
+    name: `${iface.name.replace(/[^a-zA-Z0-9]/g, '_')}_Handler`,
+    filename: sourceFiles[idx % Math.max(1, sourceFiles.length)]?.name || defaultFile,
+    line_number: 24 + idx * 35,
+    findings: [idx === 0 ? 'Unchecked input length' : 'Missing freshness/integrity check'],
+  }));
+
+  const mappings = interfaces.map((iface, idx) => {
+    const fn = functions[idx] || null;
+    const similarity = fn ? (idx === 0 ? 0.92 : idx === 1 ? 0.81 : 0.64) : 0.22;
+    const status = fn ? getMatchingStatus(similarity) : 'UNMATCHED';
+    return {
+      interface_id: iface.id,
+      function_id: fn ? fn.id : null,
+      similarity,
+      status,
+    };
+  });
+
+  const threats = interfaces.map((iface, idx) => {
+    const map = mappings[idx];
+    const fn = functions.find((f) => f.id === map.function_id);
+    const likelihood = idx === 0 ? 5 : idx === 1 ? 4 : 2;
+    const impact = idx === 0 ? 4 : idx === 1 ? 4 : 3;
+    const risk_score = likelihood * impact;
+    const hasCase = Boolean(fn);
+
+    return {
+      id: `TH-0${idx + 1}`,
+      interface_id: iface.id,
+      component_id: iface.target_id,
+      function_id: fn ? fn.id : null,
+      stride: idx === 0 ? 'Elevation of Privilege' : idx === 1 ? 'Tampering' : 'Repudiation',
+      title: `${iface.name}: ${idx === 0 ? 'Buffer Bounds Violation' : idx === 1 ? 'Unverified Payload Integrity' : 'Unmatched Interface Review'}`,
+      cwe: idx === 0 ? 'CWE-120' : idx === 1 ? 'CWE-345' : 'CWE-778',
+      likelihood,
+      impact,
+      risk_score,
+      severity: classifyRiskSeverity(risk_score),
+      status: 'Open',
+      has_validation_case: hasCase,
+      description: `Design review item for ${iface.name} (${iface.protocol}, ${iface.direction}).`,
+      mitigation: `Validate ${iface.data_type} bounds and enforce cryptographic checks on ${iface.name}.`,
+      control_code: idx === 0 ? 'LENGTH_CHECK' : 'INTEGRITY_VERIFY',
+      attack_tree: {
+        root_goal: `Exploit ${iface.name}`,
         gate: 'AND',
         branches: [
           {
-            step: 'Attach SWD/JTAG Probe to PCB Test Pads',
-            gate: 'AND',
-            leaves: ['Debug access port remains unlocked', 'Read internal flash banks'],
+            step: `Inject malformed ${iface.data_type}`,
+            gate: 'OR',
+            leaves: [`Target ${fn ? fn.name : iface.name}`],
           },
         ],
       },
-    },
-    testCase: {
-      title: 'Debug Port Memory Readout Lock Verification',
-      environment: 'OpenOCD Virtual Probe Simulation',
-      method: 'Attempt flash memory dump across SWD DAP address space',
-      expected: 'Debug probe blocked by RDP/fuse lock policy',
-    },
-  },
-];
-
-export function runEmbeddedPipeline({ name, targetMcu, arxmlText, firmwareText, diagramNotes }) {
-  const cleanName = name.trim() || 'Custom Embedded ECU';
-  const combined = `${cleanName} ${targetMcu} ${arxmlText} ${firmwareText} ${diagramNotes}`.toLowerCase();
-  const baseId = Date.now().toString(36);
-
-  const matched = EMBEDDED_PATTERNS.filter((p) =>
-    p.keywords.some((kw) => combined.includes(kw))
-  );
-  const activePatterns =
-    matched.length > 0 ? matched : [EMBEDDED_PATTERNS[0], EMBEDDED_PATTERNS[1], EMBEDDED_PATTERNS[2]];
-
-  const components = [];
-  const firmwareFunctions = [];
-  const hungarianMatches = [];
-  const threats = [];
-  const testCases = [];
-
-  activePatterns.forEach((pat, idx) => {
-    const compId = `c-${idx}-${baseId}`;
-    const fnId = `f-${idx}-${baseId}`;
-    const threatId = `TF-${501 + idx}`;
-    const tcId = `TC-SIM-0${idx + 1}`;
-
-    components.push({ id: compId, ...pat.component });
-    firmwareFunctions.push({ id: fnId, ...pat.fn });
-    hungarianMatches.push({
-      componentId: compId,
-      functionId: fnId,
-      confidence: pat.confidence,
-      signalLink: pat.signalLink,
-      method: 'Hungarian Optimal Assignment (ARXML/CV + C/C++ AST)',
-    });
-    threats.push({
-      id: threatId,
-      status: 'Open',
-      componentId: compId,
-      componentName: pat.component.name,
-      functionName: pat.fn.name,
-      ...pat.threat,
-    });
-    testCases.push({
-      id: tcId,
-      threatId,
-      targetFunction: pat.fn.name,
-      lastRunStatus: 'Not Run',
-      lastRunDuration: '—',
-      simulationLog: `[INFO] Synthesized from ${threatId}. Click "Run Test" to validate in controlled simulation.`,
-      ...pat.testCase,
-    });
+    };
   });
 
-  threats.sort((a, b) => (SEVERITY_ORDER[b.severity] || 0) - (SEVERITY_ORDER[a.severity] || 0));
+  const cases = threats
+    .filter((t) => t.has_validation_case)
+    .map((t, idx) => ({
+      case_id: `CASE-0${idx + 1}`,
+      threat_id: t.id,
+      policy: idx === 0 ? 'LENGTH' : 'INTEGRITY',
+      title: `Validate ${t.title}`,
+      expected_outcome: 'REJECT',
+    }));
 
   return {
-    id: `ecu-${baseId}`,
-    name: cleanName,
-    targetMcu: targetMcu.trim() || 'ARM Cortex-M7 / AUTOSAR Classic',
-    environment: 'Controlled Sim Bench',
-    updatedAt: 'Synthesized just now',
-    description:
-      diagramNotes.trim() ||
-      `Automated ThreatForge pipeline across AUTOSAR XML, architecture blocks, and C/C++ firmware (${components.length} components matched).`,
-    artifacts: {
-      diagramSummary:
-        diagramNotes.trim() ||
-        `CV analyzer extracted ${components.length} embedded blocks and bus boundaries.`,
-      arxmlFile: 'Uploaded_SystemExtract.arxml',
-      arxmlSnippet:
-        arxmlText.trim() ||
-        `<AR-PACKAGE><SHORT-NAME>${cleanName.replace(/\s+/g, '_')}</SHORT-NAME></AR-PACKAGE>`,
-      firmwareFile: 'Uploaded_Firmware.c',
-      firmwareSnippet:
-        firmwareText.trim() ||
-        `// Parsed ${firmwareFunctions.map((f) => f.name).join(', ')}`,
-    },
-    trustBoundaries: [
-      'External Bus / Debug Header -> ECU Edge',
-      'DMZ Gateway -> Safety-Critical Internal Mesh',
-      'Core Firmware -> Bootloader / HSM Key Tier',
-    ],
-    components,
-    firmwareFunctions,
-    hungarianMatches,
-    threats,
-    testCases,
+    ...project,
+    revision: (project.revision || 1) + 1,
+    stage: 'ANALYZED',
+    architecture_confirmed: true,
+    plan: { functions, mappings, threats, cases },
+    validation: null,
   };
 }
 
-export function simulateTestCaseExecution(testCase, linkedThreat) {
-  const isMitigated = linkedThreat?.status === 'Mitigated';
-  if (isMitigated) {
+/**
+ * Mock T4 Validator: evaluates each validation case into PASS / FAIL / ERROR.
+ */
+export function mockValidateProject(project) {
+  const cases = project.plan?.cases || [];
+  const threats = project.plan?.threats || [];
+
+  const results = cases.map((c, idx) => {
+    const threat = threats.find((t) => t.id === c.threat_id);
+    const isMitigated = threat?.status === 'Mitigated';
+    const actual_outcome = isMitigated ? c.expected_outcome : 'ACCEPT';
+    const verdict = actual_outcome === c.expected_outcome ? 'PASS' : 'FAIL';
+
     return {
-      status: 'Passed',
-      duration: '0.9s',
-      log: `[SIM HARNESS] Environment: ${testCase.environment}
-[TARGET] ${testCase.targetFunction} (${testCase.threatId})
-[EXEC] ${testCase.method}
-[ASSERT] ${testCase.expected}
-[RESULT] PASSED — Mitigations verified in controlled simulation.`,
+      case_id: c.case_id,
+      threat_id: c.threat_id,
+      policy: c.policy,
+      expected_outcome: c.expected_outcome,
+      actual_outcome,
+      verdict,
+      evidence:
+        verdict === 'PASS'
+          ? `Observed ${actual_outcome} matches expected ${c.expected_outcome} for ${c.policy} policy.`
+          : `Observed ${actual_outcome} differs from expected ${c.expected_outcome}; mitigation not yet applied.`,
+      duration_ms: 210 + idx * 85,
     };
-  }
+  });
+
   return {
-    status: 'Vulnerable',
-    duration: '1.2s',
-    log: `[SIM HARNESS] Environment: ${testCase.environment}
-[TARGET] ${testCase.targetFunction} (${testCase.threatId})
-[EXEC] ${testCase.method}
-[OBS] Security control missing or bypassed during simulation
-[RESULT] VULNERABLE — Threat ${testCase.threatId} reproduced; apply mitigation & re-test.`,
+    ...project,
+    revision: (project.revision || 1) + 1,
+    stage: 'VALIDATED',
+    validation: {
+      results,
+      summary: {
+        total_cases: results.length,
+        pass_count: results.filter((r) => r.verdict === 'PASS').length,
+        fail_count: results.filter((r) => r.verdict === 'FAIL').length,
+        error_count: results.filter((r) => r.verdict === 'ERROR').length,
+      },
+    },
   };
 }
 
-export function generateMarkdownReport(model) {
-  const metrics = calculateModelMetrics(model);
+export function generateMarkdownReport(project) {
+  const metrics = calculateProjectMetrics(project);
+  const components = project.architecture?.components || [];
+  const interfaces = project.architecture?.interfaces || [];
+  const functions = project.plan?.functions || [];
+  const mappings = project.plan?.mappings || [];
+  const threats = project.plan?.threats || [];
+  const results = project.validation?.results || [];
+  const untested = threats.filter((t) => !t.has_validation_case);
+
   const lines = [
-    `# ThreatForge — Embedded Systems Threat & Validation Report`,
+    `# ThreatForge AI — Security Analysis & Validation Report`,
     ``,
-    `- **System:** ${model.name}`,
-    `- **Target MCU / Platform:** ${model.targetMcu}`,
-    `- **Environment:** ${model.environment}`,
-    `- **Risk Score:** ${metrics.riskScore}/100 (${metrics.riskGrade})`,
-    `- **Hungarian Component Match Rate:** ${metrics.matchRate}%`,
-    `- **Validation Summary:** ${metrics.passedTests} Passed · ${metrics.vulnerableTests} Vulnerable · ${metrics.totalTests} Total Tests`,
+    `## 1. Project Summary`,
+    `- **Project:** ${project.name}`,
+    `- **Project ID:** ${project.project_id}`,
+    `- **Revision:** ${project.revision} | **Stage:** ${project.stage}`,
+    `- **Target MCU / Platform:** ${project.target_mcu}`,
+    `- **Max Risk Score:** ${metrics.maxRiskScore}/25 (${metrics.riskGrade})`,
     ``,
-    `## 1. Traceability Matrix (Artifact -> Firmware -> Threat -> Validation)`,
-    `| Component | Matched C/C++ Function | Confidence | Threat | Severity | Test Case | Validation |`,
-    `|---|---|---|---|---|---|---|`,
-    ...model.threats.map((t) => {
-      const match = model.hungarianMatches.find((m) => m.componentId === t.componentId);
-      const tc = model.testCases.find((c) => c.threatId === t.id);
-      const conf = match ? `${Math.round(match.confidence * 100)}%` : '—';
-      return `| ${t.componentName} | \`${t.functionName}\` | ${conf} | ${t.id}: ${t.title} | ${t.severity} | ${tc ? tc.id : '—'} | ${tc ? tc.lastRunStatus : '—'} |`;
+    `## 2. Architecture Summary`,
+    `- **Components:** ${components.length} | **Interfaces:** ${interfaces.length}`,
+    ...interfaces.map(
+      (i) => `- ${i.name} (${i.protocol}, ${i.direction}, confidence ${Math.round((i.confidence || 0) * 100)}%)`
+    ),
+    ``,
+    `## 3. Function Mapping Results (Hungarian Matching)`,
+    `| Interface | Matched Function | File | Line | Similarity | Status |`,
+    `|---|---|---|---|---|---|`,
+    ...mappings.map((m) => {
+      const iface = interfaces.find((i) => i.id === m.interface_id);
+      const fn = functions.find((f) => f.id === m.function_id);
+      return `| ${iface?.name || m.interface_id} | ${fn?.name || '—'} | ${fn?.filename || '—'} | ${fn?.line_number || '—'} | ${Math.round((m.similarity || 0) * 100)}% | ${m.status} |`;
     }),
     ``,
-    `## 2. STRIDE Threats, Attack Trees & Mitigations`,
-    ...model.threats.flatMap((t) => [
-      `### [${t.id}] ${t.title}`,
-      `- **STRIDE:** ${t.stride} | **Severity:** ${t.severity} | **Status:** ${t.status} | **CWE:** ${t.cwe}`,
-      `- **Matched Function:** \`${t.functionName}\` (${t.componentName})`,
-      `- **Attack Tree Root Goal:** ${t.attackTree?.rootGoal || t.title}`,
-      `- **Analysis:** ${t.description}`,
-      `- **Recommended Mitigation:** ${t.mitigation}`,
-      ``,
-    ]),
+    `## 4. STRIDE Review Findings & Risk Distribution (1–25)`,
+    `- **Critical (17–25):** ${metrics.severityCounts.Critical} | **High (10–16):** ${metrics.severityCounts.High} | **Medium (5–9):** ${metrics.severityCounts.Medium} | **Low (1–4):** ${metrics.severityCounts.Low}`,
+    ...threats.map(
+      (t) =>
+        `- **${t.id}** [${t.stride}] ${t.title} — Likelihood ${t.likelihood} × Impact ${t.impact} = **${t.risk_score}/25 (${t.severity})** · ${t.has_validation_case ? 'Has Validation Case' : 'Review-Only'}`
+    ),
+    ``,
+    `## 5. Validation Results & Evidence`,
+    ...results.map(
+      (r) => `- **${r.case_id}** (${r.policy}): Expected ${r.expected_outcome}, Observed ${r.actual_outcome} → **${r.verdict}** (${r.duration_ms}ms) — ${r.evidence}`
+    ),
+    ``,
+    `## 6. Untested Review-Only Items (${untested.length})`,
+    ...(untested.length
+      ? untested.map((u) => `- **${u.id}**: ${u.title} (UNTESTED — no validation case mapped)`)
+      : ['- None']),
   ];
 
   return lines.join('\n');

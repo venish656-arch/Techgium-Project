@@ -160,20 +160,15 @@ export function WelcomePage() {
   const [selectedPairIdx, setSelectedPairIdx] = useState(0);
   const [hilPatched, setHilPatched] = useState(false);
 
-  const [liveTelemetry, setLiveTelemetry] = useState(() => ({
-    taraCoverage: Number((93.8 + Math.random() * 1.4).toFixed(1)),
-    synthesisLatency: Number((1.2 + Math.random() * 0.5).toFixed(1)),
-    isoCompliance: 21434,
-  }));
+  const [liveTelemetry] = useState({
+    taraCoverage: 94.2,
+    synthesisLatency: 1.4,
+    maxRiskScale: 25,
+  });
 
   const handleReplayFlow = () => {
     setActiveStageIdx(0);
     setRefreshKey((k) => k + 1);
-    setLiveTelemetry({
-      taraCoverage: Number((93.8 + Math.random() * 1.4).toFixed(1)),
-      synthesisLatency: Number((1.2 + Math.random() * 0.5).toFixed(1)),
-      isoCompliance: 21434,
-    });
   };
 
   const selectedNode = FLOW_NODES.find((n) => n.id === selectedNodeId) || FLOW_NODES[1];
@@ -241,7 +236,7 @@ export function WelcomePage() {
 
             <div className="pt-4 grid grid-cols-3 gap-4 border-t border-slate-200/80">
               <div>
-                <div className="font-mono text-xs text-slate-500">TARA COVERAGE</div>
+                <div className="font-mono text-[10px] text-slate-500">SAMPLE COVERAGE</div>
                 <div className="mt-1 font-display text-xl font-bold text-blue-700">
                   <AnimatedNumber
                     value={liveTelemetry.taraCoverage}
@@ -252,7 +247,7 @@ export function WelcomePage() {
                 </div>
               </div>
               <div>
-                <div className="font-mono text-xs text-slate-500">SYNTHESIS TIME</div>
+                <div className="font-mono text-[10px] text-slate-500">SAMPLE LATENCY</div>
                 <div className="mt-1 font-display text-xl font-bold text-teal-700">
                   <AnimatedNumber
                     value={liveTelemetry.synthesisLatency}
@@ -264,11 +259,11 @@ export function WelcomePage() {
                 </div>
               </div>
               <div>
-                <div className="font-mono text-xs text-slate-500">COMPLIANCE</div>
+                <div className="font-mono text-[10px] text-slate-500">RISK SCALE (L×I)</div>
                 <div className="mt-1 font-display text-xl font-bold text-slate-900">
-                  ISO{' '}
+                  1–
                   <AnimatedNumber
-                    value={liveTelemetry.isoCompliance}
+                    value={liveTelemetry.maxRiskScale}
                     decimals={0}
                     refreshKey={refreshKey}
                   />

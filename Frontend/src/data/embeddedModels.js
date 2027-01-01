@@ -18,15 +18,15 @@ export const INITIAL_EMBEDDED_MODELS = [
   {
     id: 'adas-can-gateway',
     name: 'ADAS Central CAN-FD & DoIP Gateway ECU',
-    targetMcu: 'Infineon AURIX TC397 (AUTOSAR Classic 4.4)',
+    targetMCU: 'Infineon AURIX TC397 (AUTOSAR Classic 4.4)',
     environment: 'HIL Virtual Bench',
     updatedAt: 'Analyzed today',
     description:
       'Automotive central gateway bridging external Ethernet DoIP diagnostics, ADAS Radar CAN-FD, Powertrain CAN, UDS diagnostic session manager, OTA Flash Bootloader, and Hardware Security Module (HSM).',
     artifacts: {
-      diagramSummary: 'CV Detector identified 6 ECU blocks, 5 bus edges, 2 untrusted external interfaces (OBD-II / DoIP Eth).',
-      arxmlFile: 'CentralGateway_SystemExtract.arxml',
-      arxmlSnippet: `<AR-PACKAGE>
+      diagram_summary: 'CV Detector identified 6 ECU blocks, 5 bus edges, 2 untrusted external interfaces (OBD-II / DoIP Eth).',
+      armxml_file: 'CentralGateway_SystemExtract.arxml',
+      armxml_snippet: `<AR-PACKAGE>
   <SHORT-NAME>Gateway_SWCs</SHORT-NAME>
   <ELEMENTS>
     <APPLICATION-SW-COMPONENT-TYPE>
@@ -41,8 +41,8 @@ export const INITIAL_EMBEDDED_MODELS = [
     </APPLICATION-SW-COMPONENT-TYPE>
   </ELEMENTS>
 </AR-PACKAGE>`,
-      firmwareFile: 'src/firmware/uds_gateway_handlers.c',
-      firmwareSnippet: `// Static Analysis Highlights: CWE-120 / CWE-345 / CWE-798
+      firmware_file: 'src/firmware/uds_gateway_handlers.c',
+      firmware_snippet: `// Static Analysis Highlights: CWE-120 / CWE-345 / CWE-798
 void Uds_HandleDiagRequest(const uint8_t *rxBuf, uint16_t len) {
     uint8_t localFrame[64];
     /* [WARN TF-E01] Unchecked memcpy when len > 64 from DoIP/ISO-TP */
@@ -115,7 +115,7 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         summary: 'Hardware-isolated AES-CMAC (SecOC), TRNG, and root key storage.',
       },
     ],
-    firmwareFunctions: [
+    firmware_functions: [
       {
         id: 'fn-doip',
         name: 'DoIP_RxSocketDispatch()',
@@ -152,40 +152,40 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         findings: ['Clean mailbox interface; unused by CanGw_ForwardFrame'],
       },
     ],
-    hungarianMatches: [
+    hungarian_matches: [
       {
-        componentId: 'ecu-doip',
-        functionId: 'fn-doip',
+        component_id: 'ecu-doip',
+        function_id: 'fn-doip',
         confidence: 0.93,
-        signalLink: 'SoAd_IfRxIndication -> DoIP_RxSocketDispatch',
+        signal_link: 'SoAd_IfRxIndication -> DoIP_RxSocketDispatch',
         method: 'Hungarian Optimal Assignment (Token + Callgraph)',
       },
       {
-        componentId: 'ecu-cangw',
-        functionId: 'fn-cangw',
+        component_id: 'ecu-cangw',
+        function_id: 'fn-cangw',
         confidence: 0.97,
-        signalLink: 'Rx_CanFd_Radar -> CanIf_RxIndication',
+        signal_link: 'Rx_CanFd_Radar -> CanIf_RxIndication',
         method: 'Hungarian Optimal Assignment (ARXML Port + AST)',
       },
       {
-        componentId: 'ecu-uds',
-        functionId: 'fn-uds',
+        component_id: 'ecu-uds',
+        function_id: 'fn-uds',
         confidence: 0.95,
-        signalLink: 'Dcm_Service27 -> Uds_HandleDiagRequest',
+        signal_link: 'Dcm_Service27 -> Uds_HandleDiagRequest',
         method: 'Hungarian Optimal Assignment (UDS SID + Symbol)',
       },
       {
-        componentId: 'ecu-ota',
-        functionId: 'fn-ota',
+        component_id: 'ecu-ota',
+        function_id: 'fn-ota',
         confidence: 0.91,
-        signalLink: 'Bl_FlashRoutine -> Flash_WriteBankB',
+        signal_link: 'Bl_FlashRoutine -> Flash_WriteBankB',
         method: 'Hungarian Optimal Assignment (Memory Map + Symbol)',
       },
       {
-        componentId: 'ecu-hsm',
-        functionId: 'fn-hsm',
+        component_id: 'ecu-hsm',
+        function_id: 'fn-hsm',
         confidence: 0.89,
-        signalLink: 'SecOC_MacVerify -> Hsm_ComputeCmac',
+        signal_link: 'SecOC_MacVerify -> Hsm_ComputeCmac',
         method: 'Hungarian Optimal Assignment (Crypto Driver API)',
       },
     ],
@@ -196,9 +196,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Elevation of Privilege',
         severity: 'Critical',
         status: 'Open',
-        componentId: 'ecu-uds',
-        componentName: 'UdsDiag_Manager',
-        functionName: 'Uds_HandleDiagRequest()',
+        component_id: 'ecu-uds',
+        component_name: 'UdsDiag_Manager',
+        function_name: 'Uds_HandleDiagRequest()',
         cwe: 'CWE-120',
         likelihood: 'High',
         impact: 'Critical',
@@ -206,9 +206,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           'Unchecked `memcpy(localFrame, rxBuf, len)` in `uds_gateway_handlers.c:17` allows oversized ISO-TP / DoIP diagnostic payloads (>64 bytes) to overwrite return addresses and gain privileged ECU execution.',
         mitigation:
           'Enforce `if (len > sizeof(localFrame)) return DCM_E_INCORRECTMESSAGELENGTH;` before copy, enable stack canaries (`-fstack-protector-strong`), and enable MPU non-executable stack regions.',
-        controlCode: 'Bounds Check + Stack Canary + MPU NX',
-        attackTree: {
-          rootGoal: 'Arbitrary Code Execution on AURIX Gateway Core',
+        control_code: 'Bounds Check + Stack Canary + MPU NX',
+        attack_tree: {
+          rootgoal: 'Arbitrary Code Execution on AURIX Gateway Core',
           gate: 'OR',
           branches: [
             {
@@ -237,9 +237,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Spoofing',
         severity: 'Critical',
         status: 'Open',
-        componentId: 'ecu-uds',
-        componentName: 'UdsDiag_Manager',
-        functionName: 'Uds_HandleDiagRequest()',
+        component_id: 'ecu-uds',
+        component_name: 'UdsDiag_Manager',
+        function_name: 'Uds_HandleDiagRequest()',
         cwe: 'CWE-798',
         likelihood: 'High',
         impact: 'Critical',
@@ -247,9 +247,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           '`Uds_HandleDiagRequest()` validates Service 0x27 sub-function 0x02 against `STATIC_DIAG_KEY` without HSM TRNG challenge-response, letting attackers unlock privileged flash & routine services.',
         mitigation:
           'Replace static key compare with HSM-generated 128-bit random seed, AES-CMAC / ECDSA challenge verification, and exponential lockout after 3 failed attempts.',
-        controlCode: 'HSM Challenge-Response + Attempt Lockout',
-        attackTree: {
-          rootGoal: 'Unlock Extended Diagnostic & Flash Programming Session',
+        control_code: 'HSM Challenge-Response + Attempt Lockout',
+        attack_tree: {
+          rootgoal: 'Unlock Extended Diagnostic & Flash Programming Session',
           gate: 'AND',
           branches: [
             {
@@ -277,9 +277,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Tampering',
         severity: 'Critical',
         status: 'In Progress',
-        componentId: 'ecu-ota',
-        componentName: 'OtaBootloader_Swc',
-        functionName: 'Ota_VerifyAndFlash()',
+        component_id: 'ecu-ota',
+        component_name: 'OtaBootloader_Swc',
+        function_name: 'Ota_VerifyAndFlash()',
         cwe: 'CWE-345',
         likelihood: 'Medium',
         impact: 'Critical',
@@ -287,9 +287,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           '`Ota_VerifyAndFlash()` accepts firmware images validated solely by `Crc32_Calc()` when signature flags are omitted, enabling persistent malicious firmware flashing.',
         mitigation:
           'Mandate asymmetric ECDSA-P256 signature verification anchored in immutable HSM OTP root keys plus anti-rollback monotonic version counters.',
-        controlCode: 'Mandatory ECDSA Secure Boot + Anti-Rollback',
-        attackTree: {
-          rootGoal: 'Flash Persistent Malicious Firmware to Bank B',
+        control_code: 'Mandatory ECDSA Secure Boot + Anti-Rollback',
+        attack_tree: {
+          rootgoal: 'Flash Persistent Malicious Firmware to Bank B',
           gate: 'AND',
           branches: [
             {
@@ -317,9 +317,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Spoofing',
         severity: 'High',
         status: 'Open',
-        componentId: 'ecu-cangw',
-        componentName: 'CanGateway_Swc',
-        functionName: 'CanGw_ForwardFrame()',
+        component_id: 'ecu-cangw',
+        component_name: 'CanGateway_Swc',
+        function_name: 'CanGw_ForwardFrame()',
         cwe: 'CWE-306',
         likelihood: 'High',
         impact: 'High',
@@ -327,9 +327,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           '`CanGw_ForwardFrame()` bridges safety-critical braking/steering arbitration IDs (`0x210..0x24F`) without invoking `Hsm_ComputeCmac()` SecOC freshness checks.',
         mitigation:
           'Enable AUTOSAR SecOC truncated CMAC (24-bit MAC + 8-bit freshness value) on safety-critical PDUs and isolate untrusted bus routing via strict PDU allowlists.',
-        controlCode: 'AUTOSAR SecOC CMAC + PDU Allowlist',
-        attackTree: {
-          rootGoal: 'Inject Spoofed ADAS Braking/Torque Commands',
+        control_code: 'AUTOSAR SecOC CMAC + PDU Allowlist',
+        attack_tree: {
+          rootgoal: 'Inject Spoofed ADAS Braking/Torque Commands',
           gate: 'AND',
           branches: [
             {
@@ -357,9 +357,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Denial of Service',
         severity: 'High',
         status: 'Mitigated',
-        componentId: 'ecu-doip',
-        componentName: 'DoIP / OBD-II Interface',
-        functionName: 'DoIP_RxSocketDispatch()',
+        component_id: 'ecu-doip',
+        component_name: 'DoIP / OBD-II Interface',
+        function_name: 'DoIP_RxSocketDispatch()',
         cwe: 'CWE-400',
         likelihood: 'High',
         impact: 'High',
@@ -367,9 +367,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           'Flooding arbitration ID `0x000` or malformed DoIP routing requests saturates gateway RX FIFOs and starves safety-critical cyclic PDUs.',
         mitigation:
           'Configure hardware CAN controller acceptance filters, per-port ingress token-bucket rate limiters, and bus-off auto-recovery isolation timers.',
-        controlCode: 'HW Acceptance Filters + Ingress Rate Caps',
-        attackTree: {
-          rootGoal: 'Disrupt Real-Time Gateway Frame Delivery',
+        control_code: 'HW Acceptance Filters + Ingress Rate Caps',
+        attack_tree: {
+          rootgoal: 'Disrupt Real-Time Gateway Frame Delivery',
           gate: 'OR',
           branches: [
             {
@@ -396,9 +396,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Repudiation',
         severity: 'Medium',
         status: 'Open',
-        componentId: 'ecu-hsm',
-        componentName: 'HsmCrypto_Driver',
-        functionName: 'Hsm_ComputeCmac()',
+        component_id: 'ecu-hsm',
+        component_name: 'HsmCrypto_Driver',
+        function_name: 'Hsm_ComputeCmac()',
         cwe: 'CWE-778',
         likelihood: 'Medium',
         impact: 'Medium',
@@ -406,9 +406,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           'Clearing DTC fault memory (`0x14`) or flashing attempts do not record CMAC-authenticated security event logs in NVM.',
         mitigation:
           'Write signed security audit records (timestamp, tester ID, service ID, outcome) into circular NVM protected by `Hsm_ComputeCmac()`.',
-        controlCode: 'HSM-Signed Security Event NVM Log',
-        attackTree: {
-          rootGoal: 'Erase Forensic Evidence of Unauthorized ECU Tampering',
+        control_code: 'HSM-Signed Security Event NVM Log',
+        attack_tree: {
+          rootgoal: 'Erase Forensic Evidence of Unauthorized ECU Tampering',
           gate: 'AND',
           branches: [
             {
@@ -426,13 +426,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
     testCases: [
       {
         id: 'TC-CAN-01',
-        threatId: 'TF-E01',
+        threat_id: 'TF-E01',
         title: 'Oversized ISO-TP / DoIP UDS Payload Boundary Fuzzing (128B)',
         environment: 'QEMU AURIX + Virtual vcan0',
         targetFunction: 'Uds_HandleDiagRequest()',
         method: 'Send 128-byte UDS 0x27 payload over ISO-TP/DoIP and monitor stack canary & fault trap',
         expected: 'Reject with NRC 0x13 (incorrectMessageLengthOrInvalidFormat); zero stack corruption',
-        lastRunStatus: 'Vulnerable',
+        last_run_status: 'Vulnerable',
         lastRunDuration: '1.4s',
         simulationLog: `[SIM vcan0] Connecting to DoIP target 10.42.0.10:13400...
 [TX] Sending UDS payload len=128 bytes -> Uds_HandleDiagRequest()
@@ -441,13 +441,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
       },
       {
         id: 'TC-SEC-02',
-        threatId: 'TF-E02',
+        threat_id: 'TF-E02',
         title: 'UDS 0x27 Static Key Replay & Brute-Force Lockout Test',
         environment: 'Virtual CAN (vcan0) Diagnostic Harness',
         targetFunction: 'Uds_HandleDiagRequest()',
         method: 'Attempt 0x27 0x02 unlock using extracted constant key and 10 rapid invalid guesses',
         expected: 'Dynamic HSM seed required; NRC 0x36 (exceededNumberOfAttempts) after 3 tries',
-        lastRunStatus: 'Vulnerable',
+        last_run_status: 'Vulnerable',
         lastRunDuration: '0.8s',
         simulationLog: `[SIM vcan0] Requesting 0x27 0x01 Seed...
 [RX] 0x67 0x01 AA BB CC DD (static seed pattern)
@@ -457,13 +457,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
       },
       {
         id: 'TC-OTA-03',
-        threatId: 'TF-E03',
+        threat_id: 'TF-E03',
         title: 'Unsigned Firmware Image Flash Attempt (CRC32-Only Header)',
         environment: 'AURIX Flash Emulator (Bank B)',
         targetFunction: 'Ota_VerifyAndFlash()',
         method: 'Modify 4 bytes in firmware image, update CRC32, omit ECDSA signature, invoke flash routine',
         expected: 'Bootloader aborts with SEC_ERR_INVALID_SIG before Flash_WriteBankB()',
-        lastRunStatus: 'Vulnerable',
+        last_run_status: 'Vulnerable',
         lastRunDuration: '2.1s',
         simulationLog: `[EMU] Staging unsigned binary image (size=262144, crc32=0x9E4A1102)...
 [CALL] Ota_VerifyAndFlash(&hdr, imgBuf)
@@ -473,13 +473,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
       },
       {
         id: 'TC-GW-04',
-        threatId: 'TF-E04',
+        threat_id: 'TF-E04',
         title: 'Unauthenticated ADAS Frame (0x214) Cross-Bus Injection',
         environment: 'Virtual CAN-FD Bus Bridge',
         targetFunction: 'CanGw_ForwardFrame()',
         method: 'Inject spoofed ADAS braking PDU 0x214 without SecOC CMAC trailer on untrusted bus',
         expected: 'CanGw_ForwardFrame drops frame and increments SecOC_AuthFailCounter',
-        lastRunStatus: 'Vulnerable',
+        last_run_status: 'Vulnerable',
         lastRunDuration: '0.6s',
         simulationLog: `[SIM canfd1] Injecting ID=0x214 DLC=8 data=FF00A21000000000 (no SecOC MAC)
 [OBS can0] Frame ID=0x214 observed on Powertrain CAN within 1.2ms!
@@ -487,13 +487,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
       },
       {
         id: 'TC-DOS-05',
-        threatId: 'TF-E05',
+        threat_id: 'TF-E05',
         title: 'High-Priority CAN ID 0x000 Flood & Real-Time PDU Latency Check',
         environment: 'HIL Virtual Bus Stress Harness',
         targetFunction: 'DoIP_RxSocketDispatch()',
         method: 'Inject 4,000 frames/sec on ID 0x000 while measuring cyclic 10ms ADAS PDU jitter',
         expected: 'Hardware filter drops unauthorized ID 0x000; cyclic jitter < 1.5ms',
-        lastRunStatus: 'Passed',
+        last_run_status: 'Passed',
         lastRunDuration: '3.2s',
         simulationLog: `[SIM vcan0] Starting 4,000 fps flood on ID=0x000...
 [MON] HW acceptance filter blocked 12,800 unauthorized frames
@@ -502,13 +502,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
       },
       {
         id: 'TC-AUD-06',
-        threatId: 'TF-E06',
+        threat_id: 'TF-E06',
         title: 'Diagnostic Clear (0x14) Immutable Audit Log Verification',
         environment: 'Virtual NVM + HSM Simulator',
         targetFunction: 'Hsm_ComputeCmac()',
         method: 'Invoke UDS 0x14 ClearDiagnosticInformation and inspect NVM security audit ring',
         expected: 'Signed audit record appended with tester ID and HSM CMAC tag',
-        lastRunStatus: 'Not Run',
+        last_run_status: 'Not Run',
         lastRunDuration: '—',
         simulationLog: `[INFO] Test case queued. Click "Run Test" to execute against HSM simulator.`,
       },
@@ -517,23 +517,23 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
   {
     id: 'smart-bms-controller',
     name: 'EV Smart Battery Management System (BMS)',
-    targetMcu: 'STM32H743 (FreeRTOS Embedded C++)',
+    targetMCU: 'STM32H743 (FreeRTOS Embedded C++)',
     environment: 'QEMU + Virtual CAN',
     updatedAt: 'Analyzed 1d ago',
     description:
       'High-voltage EV battery controller monitoring cell voltages via SPI AFE, reporting telemetry over CANopen, handling UART BMS service console, and enforcing thermal cutoff.',
     artifacts: {
-      diagramSummary: 'CV Detector mapped 4 hardware/software blocks across SPI, CAN, and UART debug ports.',
-      arxmlFile: 'BMS_Controller_Extract.arxml',
-      arxmlSnippet: `<AR-PACKAGE>
+      diagram_summary: 'CV Detector mapped 4 hardware/software blocks across SPI, CAN, and UART debug ports.',
+      armxml_file: 'BMS_Controller_Extract.arxml',
+      armxml_snippet: `<AR-PACKAGE>
   <SHORT-NAME>BMS_Core</SHORT-NAME>
   <ELEMENTS>
     <APPLICATION-SW-COMPONENT-TYPE><SHORT-NAME>CellMonitor_Swc</SHORT-NAME></APPLICATION-SW-COMPONENT-TYPE>
     <APPLICATION-SW-COMPONENT-TYPE><SHORT-NAME>ContactorSafety_Swc</SHORT-NAME></APPLICATION-SW-COMPONENT-TYPE>
   </ELEMENTS>
 </AR-PACKAGE>`,
-      firmwareFile: 'src/bms/uart_cli_and_can.cpp',
-      firmwareSnippet: `void UartDebug_ParseCommand(const char *cmd) {
+      firmware_file: 'src/bms/uart_cli_and_can.cpp',
+      firmware_snippet: `void UartDebug_ParseCommand(const char *cmd) {
     char buf[48];
     /* [WARN TF-B01] Unbounded strcpy on UART maintenance port */
     strcpy(buf, cmd);
@@ -576,7 +576,7 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         summary: 'Reads 96-cell voltage/temperature telemetry and triggers over-temp cutoff.',
       },
     ],
-    firmwareFunctions: [
+    firmware_functions: [
       {
         id: 'bfn-uart',
         name: 'UartDebug_ParseCommand()',
@@ -599,26 +599,26 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         findings: ['Missing PEC CRC retry threshold alert'],
       },
     ],
-    hungarianMatches: [
+    hungarian_matches: [
       {
-        componentId: 'bms-uart',
-        functionId: 'bfn-uart',
+        component_id: 'bms-uart',
+        function_id: 'bfn-uart',
         confidence: 0.96,
-        signalLink: 'UART_RxISR -> UartDebug_ParseCommand',
+        signal_link: 'UART_RxISR -> UartDebug_ParseCommand',
         method: 'Hungarian Optimal Assignment (Peripheral + AST)',
       },
       {
-        componentId: 'bms-can',
-        functionId: 'bfn-can',
+        component_id: 'bms-can',
+        function_id: 'bfn-can',
         confidence: 0.94,
-        signalLink: 'CanRx_ChargerLimit -> BmsCan_ProcessChargeCmd',
+        signal_link: 'CanRx_ChargerLimit -> BmsCan_ProcessChargeCmd',
         method: 'Hungarian Optimal Assignment (ARXML Signal + Symbol)',
       },
       {
-        componentId: 'bms-cell',
-        functionId: 'bfn-cell',
+        component_id: 'bms-cell',
+        function_id: 'bfn-cell',
         confidence: 0.92,
-        signalLink: 'IsoSPI_ReadVoltages -> CellMon_SampleAfeSpi',
+        signal_link: 'IsoSPI_ReadVoltages -> CellMon_SampleAfeSpi',
         method: 'Hungarian Optimal Assignment (Driver Callgraph)',
       },
     ],
@@ -629,9 +629,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Elevation of Privilege',
         severity: 'Critical',
         status: 'Open',
-        componentId: 'bms-uart',
-        componentName: 'UART Service & SWD Port',
-        functionName: 'UartDebug_ParseCommand()',
+        component_id: 'bms-uart',
+        component_name: 'UART Service & SWD Port',
+        function_name: 'UartDebug_ParseCommand()',
         cwe: 'CWE-120',
         likelihood: 'Medium',
         impact: 'Critical',
@@ -639,9 +639,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           'Production builds retain `OVERRIDE_RELAY` on the UART CLI with an unbounded `strcpy(buf, cmd)`, allowing physical attackers to force-close HV contactors.',
         mitigation:
           'Compile out `UartDebug_ParseCommand()` in production (`#ifdef DEV_BUILD`), blow STM32 RDP Level 2 debug fuses, and use bounded `strnlen` parsing.',
-        controlCode: 'Disable Prod Debug CLI + RDP Level 2',
-        attackTree: {
-          rootGoal: 'Force-Close High-Voltage Contactor Bypassing Thermal Safety',
+        control_code: 'Disable Prod Debug CLI + RDP Level 2',
+        attack_tree: {
+          rootgoal: 'Force-Close High-Voltage Contactor Bypassing Thermal Safety',
           gate: 'OR',
           branches: [
             {
@@ -663,9 +663,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Tampering',
         severity: 'High',
         status: 'Open',
-        componentId: 'bms-can',
-        componentName: 'CanIsoTp_Handler',
-        functionName: 'BmsCan_ProcessChargeCmd()',
+        component_id: 'bms-can',
+        component_name: 'CanIsoTp_Handler',
+        function_name: 'BmsCan_ProcessChargeCmd()',
         cwe: 'CWE-20',
         likelihood: 'Medium',
         impact: 'High',
@@ -673,9 +673,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           'Charge limit CAN frames are accepted without plausibility clamping against internal cell temperature and SoC tables.',
         mitigation:
           'Clamp external current requests inside `CellMonitor_Swc` using hardware safety envelope limits and validate frame rolling counters + CRC8.',
-        controlCode: 'Safety Envelope Clamping + E2E CRC8',
-        attackTree: {
-          rootGoal: 'Induce Over-Current Charging Condition',
+        control_code: 'Safety Envelope Clamping + E2E CRC8',
+        attack_tree: {
+          rootgoal: 'Induce Over-Current Charging Condition',
           gate: 'AND',
           branches: [
             {
@@ -692,9 +692,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
         stride: 'Information Disclosure',
         severity: 'High',
         status: 'Mitigated',
-        componentId: 'bms-uart',
-        componentName: 'UART Service & SWD Port',
-        functionName: 'UartDebug_ParseCommand()',
+        component_id: 'bms-uart',
+        component_name: 'UART Service & SWD Port',
+        function_name: 'UartDebug_ParseCommand()',
         cwe: 'CWE-1191',
         likelihood: 'Medium',
         impact: 'High',
@@ -702,9 +702,9 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
           'Unlocked SWD readout protection permits full flash extraction including calibration tables and proprietary algorithms.',
         mitigation:
           'Enable STM32 Readout Protection (RDP Level 2) in factory provisioning and permanently disable JTAG/SWD pins.',
-        controlCode: 'STM32 RDP Level 2 Provisioning',
-        attackTree: {
-          rootGoal: 'Extract Full BMS Firmware Flash Binary',
+        control_code: 'STM32 RDP Level 2 Provisioning',
+        attack_tree: {
+          rootgoal: 'Extract Full BMS Firmware Flash Binary',
           gate: 'AND',
           branches: [
             {
@@ -719,13 +719,13 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
     testCases: [
       {
         id: 'TC-BMS-01',
-        threatId: 'TF-B01',
+        threat_id: 'TF-B01',
         title: 'UART CLI OVERRIDE_RELAY & 96-Byte Overflow Probe',
         environment: 'QEMU STM32H7 + Virtual UART',
         targetFunction: 'UartDebug_ParseCommand()',
         method: 'Send "OVERRIDE_RELAY" and 96-byte string to UART RX handler',
         expected: 'Debug CLI disabled in production build; command ignored',
-        lastRunStatus: 'Vulnerable',
+        last_run_status: 'Vulnerable',
         lastRunDuration: '0.7s',
         simulationLog: `[SIM UART0] TX: OVERRIDE_RELAY
 [OBS] Contactor_SetState(RELAY_CLOSED) invoked!
@@ -733,25 +733,25 @@ Std_ReturnType Ota_VerifyAndFlash(const OtaHeader_t *hdr, const uint8_t *img) {
       },
       {
         id: 'TC-BMS-02',
-        threatId: 'TF-B02',
+        threat_id: 'TF-B02',
         title: 'Out-of-Range Charger Current CAN Frame Plausibility Test',
         environment: 'Virtual CAN (vcan0)',
         targetFunction: 'BmsCan_ProcessChargeCmd()',
         method: 'Inject CAN frame requesting 950A while cell temp = 48C',
         expected: 'BMS clamps charge current to 0A and raises thermal derating DTC',
-        lastRunStatus: 'Not Run',
+        last_run_status: 'Not Run',
         lastRunDuration: '—',
         simulationLog: `[INFO] Ready to execute against virtual CAN harness.`,
       },
       {
         id: 'TC-BMS-03',
-        threatId: 'TF-B03',
+        threat_id: 'TF-B03',
         title: 'SWD Flash Readout Protection Verification',
         environment: 'OpenOCD Virtual Probe Check',
         targetFunction: 'UartDebug_ParseCommand()',
         method: 'Attempt SWD DAP memory read at 0x08000000',
         expected: 'DAP access denied (RDP Level 2 active)',
-        lastRunStatus: 'Passed',
+        last_run_status: 'Passed',
         lastRunDuration: '0.5s',
         simulationLog: `[OPENOCD] Polling SWD DAP...
 [INFO] Target RDP Level 2 locked; memory read blocked
