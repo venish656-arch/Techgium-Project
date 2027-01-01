@@ -11,6 +11,7 @@ import pytesseract
 from pytesseract import Output, TesseractError, TesseractNotFoundError
 
 from shared.models import Architecture, Component, Interface
+from t2.geometry import orient, prepare_image, refine, without_frames
 from t2.ocr_probe import extract_ocr_words, parse_confidence, resolve_tesseract_cmd
 
 VALID_PROTOCOLS = ("CAN", "UART", "JTAG", "INTERNAL")
@@ -225,7 +226,7 @@ def detect_rectangles(image: np.ndarray) -> list[dict[str, int]]:
         if width < 60 or height < 40:
             continue
         box_area = width * height
-        if (width >= int(0.95 * img_w) and height >= int(0.95 * img_h)) or box_area >= 0.90 * img_area:
+        if width >= .98 * img_w and height >= .98 * img_h and box_area >= .97 * img_area:
             continue
 
         perimeter = cv2.arcLength(contour, True)
@@ -249,7 +250,7 @@ def detect_rectangles(image: np.ndarray) -> list[dict[str, int]]:
             }
         )
 
-    deduped = _deduplicate_boxes(candidates)
+    deduped = _deduplicate_boxes(list(without_frames(candidates, gray.shape)))
     deduped.sort(key=lambda b: (b["x"], b["y"], b["width"], b["height"]))
     return deduped
 
@@ -387,7 +388,7 @@ def _classify_horizontal_arrow(roi: np.ndarray) -> tuple[str | None, float, str 
     left_span, left_mass = end_metrics(roi[:, :tip_len])
     right_span, right_mass = end_metrics(roi[:, -tip_len:])
 
-    flare_threshold = max(shaft_span + 6.0, 2.0 * shaft_span)
+    flare_threshold = max(shaft_span + min(6, max(3, w * .025)), 2.0 * shaft_span)
     left_flares = left_span >= flare_threshold
     right_flares = right_span >= flare_threshold
 
@@ -438,11 +439,25 @@ def detect_arrows(
     masked = binary.copy()
     for comp in components:
         rx, ry, rw, rh = comp["x"], comp["y"], comp["width"], comp["height"]
-        masked[ry : ry + rh, rx : rx + rw] = 0
+        # When a shaft touches a box, only its inner contour may survive.
+        # Remove adjacent columns only with near-full-height stroke evidence.
+        limit = min(8, max(2, rh // 16))
+        left, right = rx, rx + rw
+        for _ in range(limit):
+            if left <= 0 or np.count_nonzero(binary[ry:ry+rh, left-1]) < .85 * rh:
+                break
+            left -= 1
+        for _ in range(limit):
+            if right >= gray.shape[1] or np.count_nonzero(binary[ry:ry+rh, right]) < .85 * rh:
+                break
+            right += 1
+        masked[ry : ry + rh, left:right] = 0
 
     # Bridge tiny anti-aliasing gaps only for contour grouping; measure geometry on un-morphed pixels.
-    closed = cv2.morphologyEx(masked, cv2.MORPH_CLOSE, np.ones((1, 5), np.uint8))
-    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # Small boxes leave narrower clearances between arrowheads and strokes.
+    bridge = int(np.clip(round(min(c["height"] for c in components) / 40), 1, 5)) | 1
+    closed = cv2.morphologyEx(masked, cv2.MORPH_CLOSE, np.ones((1, bridge), np.uint8))
+    contours, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
 
     connections: list[dict[str, object]] = []
     warnings: list[str] = []
@@ -511,16 +526,9 @@ def _normalize_ocr_confidence(
     """
     values: list[float] = []
     for word in accepted_words:
-        raw = word.get("conf")
-        if raw is None:
-            continue
-        try:
-            val = float(raw)
-        except (TypeError, ValueError):
-            continue
-        if math.isnan(val) or math.isinf(val) or val < 0.0:
-            continue
-        values.append(min(100.0, val))
+        value = parse_confidence(word.get("conf"))
+        if value is not None:
+            values.append(value)
     if not values:
         return None
     mean_pct = sum(values) / len(values)
@@ -682,16 +690,7 @@ def _union_bbox(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> t
 
 def _conservative_pair_conf(left_conf: object, right_conf: object) -> float | None:
     """Return the weaker valid numeric confidence of two fragments, or None."""
-    vals: list[float] = []
-    for raw in (left_conf, right_conf):
-        if raw is None:
-            continue
-        try:
-            v = float(raw)
-        except (TypeError, ValueError):
-            continue
-        if not (math.isnan(v) or math.isinf(v) or v < 0.0):
-            vals.append(min(100.0, v))
+    vals = [c for raw in (left_conf, right_conf) if (c := parse_confidence(raw)) is not None]
     return min(vals) if len(vals) == 2 else (vals[0] if vals else None)
 
 
@@ -840,14 +839,26 @@ def _component_reading(image: np.ndarray, box: dict) -> tuple[str, float]:
 
 
 def _review_labels(image: np.ndarray, components: list[dict], warnings: list[str]) -> None:
+    remaining = 12  # Bound extra label OCR work on dense pages.
     for component in components:
         lines = component["lines"]
+        if not remaining:
+            warnings.append("Component retry limit reached. Review remaining labels.")
+            break
+        if not lines:
+            remaining -= 1
+            text, confidence = _component_reading(image, component)
+            if confidence >= 85 and any(c.isalnum() for c in text):
+                lines.append({"text": text, "words": []})
+                warnings.append(f"Review crop-only component reading {text!r}.")
+            continue
         if len(lines) != 1:
             continue
         line = lines[0]
         weakest = min(float(w["conf"]) for w in line["words"])
         if weakest >= 85:
             continue
+        remaining -= 1
         proposed, confidence = _component_reading(image, component)
         original = line["text"]
         # Allow spacing-only changes or removal of a duplicated OCR character.
@@ -858,6 +869,19 @@ def _review_labels(image: np.ndarray, components: list[dict], warnings: list[str
                         for i in range(1, len(compact)) if compact[i] == compact[i - 1])
         if max(85, weakest + 5) <= confidence <= 100 and (same or duplicate):
             line["text"] = proposed
+        elif (remaining and weakest < 60 and confidence >= 90 and len(proposed) >= 6
+              and original[:-1] == proposed and original[-1].islower()
+              and all(token.isalpha() for token in original.split())):
+            # A weak trailing letter may be a border artifact. Require a second
+            # segmentation to agree, and preserve both readings for review.
+            x, y, w, h = (component[k] for k in ("x", "y", "width", "height"))
+            margin = min(10, min(w, h) // 8)
+            crop = image[y+margin:y+h-margin, x+margin:x+w-margin]
+            remaining -= 1
+            other, score = _read_line(_to_grayscale(crop), psm=6)
+            if other == proposed and score >= 90:
+                line["text"] = proposed
+            warnings.append(f"Review conflicting label readings {original!r} and {proposed!r}.")
         elif proposed != original or min(weakest, confidence) < 75:
             warnings.append(f"Review component label {original!r}: uncertain crop reading {proposed!r}.")
 
@@ -1252,15 +1276,11 @@ def extract_diagram_architecture(
     words: list[dict[str, object]] | None = None,
 ) -> Architecture:
     """Run rectangle, label, arrow, and interface extraction and return ``Architecture``."""
+    # Caller-supplied boxes and words already share the original coordinates.
+    if words is None:
+        image = prepare_image(image)
     rectangles = detect_rectangles(image)
-    ordered_rects = _assign_component_ids(rectangles)
-    ordered_boxes = [
-        {"x": int(r["x"]), "y": int(r["y"]), "width": int(r["width"]), "height": int(r["height"])}
-        for r in ordered_rects
-    ]
-    arrow_result = detect_arrows(image, ordered_boxes)
-    connections = list(arrow_result["connections"])
-
+    ocr_ready = False
     extra_warnings: list[str] = []
     if words is not None:
         component_words = words
@@ -1276,7 +1296,13 @@ def extract_diagram_architecture(
             languages = pytesseract.get_languages(config="")
             if "eng" in languages:
                 component_words = extract_ocr_words(image, lang="eng")
-                connector_words = extract_connector_ocr_words(image, connections, lang="eng")
+                ocr_ready = True
+                normalized, component_words = orient(
+                    image, component_words, rectangles, extract_ocr_words, extra_warnings
+                )
+                if normalized is not image:
+                    image = normalized
+                    rectangles = detect_rectangles(image)
             else:
                 extra_warnings.append("Local Tesseract OCR with 'eng' data is unavailable; text labels omitted.")
         except (TesseractNotFoundError, TesseractError, OSError) as exc:
@@ -1284,8 +1310,26 @@ def extract_diagram_architecture(
             connector_words = []
             extra_warnings.append(f"Local Tesseract OCR unavailable or failed ({exc}); text labels omitted.")
 
+    ordered_boxes = _assign_component_ids(rectangles)
+    arrow_result = detect_arrows(image, ordered_boxes)
+    kept = refine(_to_grayscale(image), ordered_boxes, arrow_result["connections"], extra_warnings)
+    if len(kept) != len(ordered_boxes):
+        # Prevent rejected border ink from contaminating nearby connector OCR.
+        image = image.copy()
+        for box in ordered_boxes:
+            if box not in kept:
+                x, y, w, h = (box[k] for k in ("x", "y", "width", "height"))
+                image[y:y+h, x:x+w] = 255
+        ordered_boxes = _assign_component_ids(kept)
+        arrow_result = detect_arrows(image, ordered_boxes)
+    connections = list(arrow_result["connections"])
+    if ocr_ready:
+        try:
+            connector_words = extract_connector_ocr_words(image, connections, lang="eng")
+        except (TesseractError, TesseractNotFoundError, OSError):
+            extra_warnings.append("Connector OCR failed. Review metadata.")
     labeled_components = associate_component_labels(ordered_boxes, component_words)
-    if words is None and component_words:
+    if ocr_ready:
         try:
             _review_labels(image, labeled_components, extra_warnings)
         except (TesseractError, TesseractNotFoundError, OSError):

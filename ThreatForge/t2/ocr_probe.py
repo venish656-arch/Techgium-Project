@@ -53,12 +53,12 @@ def resolve_tesseract_cmd() -> str | None:
 
 
 def parse_confidence(raw_conf: object) -> float | None:
-    """Return a valid non-negative OCR confidence value, or None if invalid."""
+    """Return a raw Tesseract percentage (0 to 100 inclusive), or None if invalid."""
     try:
         value = float(raw_conf)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
-    if math.isnan(value) or math.isinf(value) or value < 0:
+    if math.isnan(value) or math.isinf(value) or not 0 <= value <= 100:
         return None
     return value
 
