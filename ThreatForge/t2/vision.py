@@ -11,6 +11,7 @@ import pytesseract
 from pytesseract import Output, TesseractError, TesseractNotFoundError
 
 from shared.models import Architecture, Component, Interface
+from t2 import label_ocr
 from t2 import technical_ocr as tech
 from t2.geometry import orient, prepare_image, refine, without_frames
 from t2.ocr_probe import extract_ocr_words, parse_confidence, resolve_tesseract_cmd
@@ -158,7 +159,7 @@ def associate_component_labels(
                 "y": int(rect["y"]),
                 "width": int(rect["width"]),
                 "height": int(rect["height"]),
-                "lines": _group_words_into_lines(rect_words),
+                "lines": _group_words_into_lines(label_ocr.distinct(rect_words)),
             }
         )
     return labeled
@@ -716,7 +717,9 @@ def reconstruct_line_tokens(
             l_tok = str(left["text"]).strip(",;")
             r_tok = str(right["text"]).strip(",;")
 
-            if l_tok and r_tok and not _is_c_type_token(l_tok) and not _is_c_type_token(r_tok):
+            split_int = (idx == 0 and l_tok == "int" and tech.WIDTH.fullmatch(l_tok + r_tok)
+                         and tech.aligned(left, right))
+            if split_int or (l_tok and r_tok and not _is_c_type_token(l_tok) and not _is_c_type_token(r_tok)):
                 lx, ly, lw, lh = _word_bbox(left)
                 rx, ry, rw, rh = _word_bbox(right)
                 gap = rx - (lx + lw)
@@ -843,6 +846,7 @@ def _component_reading(image: np.ndarray, box: dict) -> tuple[str, float]:
 
 
 def _review_labels(image: np.ndarray, components: list[dict], warnings: list[str]) -> None:
+    gray = _to_grayscale(image) if image is not None else None
     remaining = 12  # Bound extra label OCR work on dense pages.
     for component in components:
         lines = component["lines"]
@@ -856,7 +860,12 @@ def _review_labels(image: np.ndarray, components: list[dict], warnings: list[str
                 lines.append({"text": text, "words": []})
                 warnings.append(f"Review crop-only component reading {text!r}.")
             continue
-        if len(lines) != 1:
+        remaining, decision = label_ocr.resolve(gray, component, _read_line, remaining)
+        if decision is not None:
+            if decision:
+                warnings.append(decision)
+            continue
+        if len(lines) != 1 or not remaining:
             continue
         line = lines[0]
         weakest = min(float(w["conf"]) for w in line["words"])
@@ -1061,10 +1070,13 @@ def parse_interface_text(
             candidates = raw_line_words
             if image is not None and _word_bbox(raw_line_words[0])[1] > conn_boxes[idx]["y"]:
                 try:
-                    candidates = _retry_type(image, raw_line_words, budget)
+                    candidates = tech.confirm_fragments(image, raw_line_words, budget)
+                    candidates = _retry_type(image, candidates, budget)
                     candidates = tech.verify(image, candidates, " ".join(name_lines), budget, warnings)
                 except (RuntimeError, TesseractNotFoundError, OSError):
                     warnings.append("Type retry unavailable; review metadata.")
+            elif image is not None and len(raw_line_words) > 1:
+                candidates = tech.verify_name(image, raw_line_words, budget, warnings)
             effective_words, line_prov = reconstruct_line_tokens(candidates)
             token_provenance.extend(line_prov)
             for prov in line_prov:
@@ -1079,6 +1091,11 @@ def parse_interface_text(
 
             effective_text = " ".join(str(w["text"]).strip() for w in effective_words)
             parsed_meta = _parse_type_and_fields_line(effective_text)
+            if (parsed_meta is None and name_lines and image is not None
+                    and _word_bbox(raw_line_words[0])[1] > conn_boxes[idx]["y"]):
+                recovered = tech.unknown_fields(image, effective_words, budget)
+                if recovered:
+                    parsed_meta = None, recovered, True
             if parsed_meta is not None and data_type is None and not fields:
                 parsed_type, parsed_fields, is_uncertain_type = parsed_meta
                 if not is_uncertain_type:
@@ -1143,7 +1160,8 @@ def parse_interface_text(
                          if _word_bbox(w)[1] > conn_boxes[idx]["y"]]
             if technical:
                 confidence = min(confidence, min(c or 0 for c in technical) / 100)
-            if not data_type or not fields:
+            # Missing optional metadata alone does not invalidate measured OCR.
+            if unparsed_metadata_lines or any("withheld" in w for w in warnings):
                 confidence = None
         parsed_interfaces.append(
             {

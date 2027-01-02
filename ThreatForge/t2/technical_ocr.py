@@ -115,3 +115,69 @@ def verify(image: np.ndarray, words: list[dict], label: str, budget: Budget,
             warnings.append("Field recognition uncertain after crop review; field withheld.")
             result.pop()
     return result
+
+
+def aligned(left: dict, right: dict) -> bool:
+    x, y, w, h = left["bbox"]
+    a, b, _, k = right["bbox"]
+    return (-2 <= a - x - w <= .8 * max(h, k)
+            and abs(y + h - b - k) <= .4 * max(h, k))
+
+
+def confirm_fragments(image: np.ndarray, words: list[dict], budget: Budget) -> list[dict]:
+    """Re-read a split standard type, leaving following field boundaries intact."""
+    if len(words) < 2:
+        return words
+    left, right = words[:2]
+    token = left["text"] + right["text"]
+    if not WIDTH.fullmatch(token) or not aligned(left, right):
+        return words
+    if min(parse_confidence(w["conf"]) or 0 for w in words[:2]) >= 70:
+        return words
+    line = budget.read(image, words, 1, "line")
+    if (len(line) < 2 or [r.text for r in line[:2]] != [left["text"], right["text"]]
+            or min(r.confidence for r in line[:2]) < 75):
+        return words
+    return [dict(w, conf=r.confidence) for w, r in zip(words[:2], line)] + words[2:]
+
+
+def verify_name(image: np.ndarray, words: list[dict], budget: Budget,
+                warnings: list[str]) -> list[dict]:
+    """A terminal symbol may be intentional. Check both the line and the word."""
+    last = words[-1]
+    token = last["text"]
+    if len(token) < 4 or not token.endswith("!") or not token[:-1].isalnum():
+        return words
+    line = budget.read(image, words, 1, "line")
+    isolated = budget.read(image, [last], 1, "word")
+    if len(line) == len(words) and len(isolated) == 1:
+        candidate = agree([line[-1], isolated[0]])
+        if candidate and candidate.text == token:
+            return words
+        if (candidate and candidate.confidence >= 85 and candidate.text.isalnum()
+                and candidate.text[:-1] == token[:-1]
+                and isolated[0].confidence > (parse_confidence(last["conf"]) or 0)):
+            return [*words[:-1], dict(last, text=candidate.text, conf=candidate.confidence)]
+    warnings.append("Review interface name. Final punctuation is uncertain.")
+    return words
+
+
+def unknown_fields(image: np.ndarray, words: list[dict], budget: Budget) -> list[str]:
+    """Only for an aligned declaration below a named connection with a damaged placeholder."""
+    if not 2 <= len(words) <= 4 or not re.fullmatch(r"[?0-9]{2,5}", words[0]["text"]):
+        return []
+    if not all(aligned(a, b) for a, b in zip(words, words[1:])):
+        return []
+    line = budget.read(image, words, 1, "line")
+    if len(line) != len(words) or "?" not in line[0].text:
+        return []
+    fields = []
+    for w, r in zip(words[1:], line[1:]):
+        if not IDENT.fullmatch(r.text) or r.text != w["text"]:
+            return []
+        if min(r.confidence, parse_confidence(w["conf"]) or 0) < 70:
+            single = budget.read(image, [w], 1, "word")
+            if len(single) != 1 or single[0].text != r.text or single[0].confidence < 70:
+                return []
+        fields.append(r.text)
+    return fields
