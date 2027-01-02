@@ -11,6 +11,7 @@ import pytesseract
 from pytesseract import Output, TesseractError, TesseractNotFoundError
 
 from shared.models import Architecture, Component, Interface
+from t2 import technical_ocr as tech
 from t2.geometry import orient, prepare_image, refine, without_frames
 from t2.ocr_probe import extract_ocr_words, parse_confidence, resolve_tesseract_cmd
 
@@ -36,7 +37,6 @@ _SINGLE_WORD_C_TYPES = frozenset(
 )
 _C_TYPE_QUALIFIERS = frozenset({"const", "volatile", "signed", "unsigned", "struct"})
 _C_TYPE_PATTERN = re.compile(r"^(?:u?int(?:8|16|32|64)_t|float(?:32|64)_t|[A-Za-z_][A-Za-z0-9_]*_t)\*?$")
-_CORRUPTED_STDINT_PATTERN = re.compile(r"^u?int[A-Za-z]+[0-9]*_t\*?$", re.IGNORECASE)
 _GARBLED_T_SUFFIX_PATTERN = re.compile(r"^[A-Za-z0-9_]+_t\*?$")
 _C_IDENT_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _ALNUM_PATTERN = re.compile(r"[A-Za-z0-9]")
@@ -674,9 +674,7 @@ def _extract_protocol(text: str) -> str:
 
 def _is_clean_c_type_token(token: str) -> bool:
     """Return True if token is a valid C/C++ type without stdint-like glyph corruption."""
-    if not _is_c_type_token(token):
-        return False
-    return not bool(_CORRUPTED_STDINT_PATTERN.match(token.strip()))
+    return _is_c_type_token(token) and not tech.suspect(token.strip())
 
 
 def _union_bbox(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
@@ -734,7 +732,13 @@ def reconstruct_line_tokens(
                         {"text": str(right["text"]), "conf": right.get("conf"), "bbox": right["bbox"]},
                     ]
 
-                    if _is_clean_c_type_token(combined) and (
+                    # Allow a split field only at an explicit underscore seam after a type.
+                    field_seam = (bool(effective) and _is_clean_c_type_token(effective[0]["text"])
+                                  and (r_tok.startswith("_") or l_tok.endswith("_"))
+                                  and gap <= 0.28 * max(lh, rh)
+                                  and abs(ly + lh - ry - rh) <= 0.35 * max(lh, rh)
+                                  and bool(_C_IDENT_PATTERN.fullmatch(combined)))
+                    if (field_seam or _is_clean_c_type_token(combined)) and (
                         pair_conf is None or pair_conf >= min_fragment_conf
                     ):
                         merged = {
@@ -748,7 +752,7 @@ def reconstruct_line_tokens(
                             {
                                 "text": combined,
                                 "status": "accepted",
-                                "reason": "adjacent fragments form valid C/C++ type",
+                                "reason": "split field" if field_seam else "adjacent fragments form valid C/C++ type",
                                 "conf": pair_conf,
                                 "bbox": union_box,
                                 "reconstructed_from": sources,
@@ -811,7 +815,7 @@ def _parse_type_and_fields_line(line_text: str) -> tuple[str | None, list[str], 
 
     # Handle OCR-corrupted '*_t' type tokens (e.g., 'uintl 6_t speed' or 'uinti6_t speed') without guessing the type.
     for pos, tok in enumerate(raw_tokens):
-        if _GARBLED_T_SUFFIX_PATTERN.match(tok) and not _is_clean_c_type_token(tok):
+        if tech.suspect(tok) or (_GARBLED_T_SUFFIX_PATTERN.match(tok) and not _is_clean_c_type_token(tok)):
             trailing_fields = [
                 cand
                 for cand in raw_tokens[pos + 1 :]
@@ -825,7 +829,7 @@ def _parse_type_and_fields_line(line_text: str) -> tuple[str | None, list[str], 
 def _read_line(gray: np.ndarray, psm: int = 7) -> tuple[str, float]:
     """Keep the weakest word confidence. No whitelist forcing a damaged glyph."""
     padded = cv2.copyMakeBorder(gray, 15, 15, 15, 15, cv2.BORDER_CONSTANT, value=255)
-    data = pytesseract.image_to_data(padded, lang="eng", config=f"--psm {psm}", output_type=Output.DICT)
+    data = pytesseract.image_to_data(padded, lang="eng", config=f"--psm {psm}", timeout=4, output_type=Output.DICT)
     tokens = [(word.strip(), parse_confidence(conf)) for word, conf in zip(data["text"], data["conf"])
               if word.strip()]
     return " ".join(word for word, _ in tokens), min((c or 0 for _, c in tokens), default=0)
@@ -917,7 +921,7 @@ def _agree_width(observed: str, readings: list[tuple[str, float]]) -> str | None
     return digits
 
 
-def _retry_type(image: np.ndarray, words: list[dict]) -> list[dict]:
+def _retry_type(image: np.ndarray, words: list[dict], budget: tech.Budget | None = None) -> list[dict]:
     """Retry only a damaged fixed-width type at the beginning of a metadata line."""
     for count in (1, 2):
         if len(words) < count:
@@ -938,6 +942,10 @@ def _retry_type(image: np.ndarray, words: list[dict]) -> list[dict]:
         if crop is None:
             break
         enlarged = cv2.resize(crop, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        if budget is not None:
+            if budget.remaining < 2:
+                break
+            budget.remaining -= 2
         readings = [_read_line(crop), _read_line(enlarged, psm=13)]
         digits = _agree_width(observed, readings)
         if digits:
@@ -1030,6 +1038,7 @@ def parse_interface_text(
 
         assigned_words[best_idx].append(word)
 
+    budget = tech.Budget()
     parsed_interfaces: list[dict[str, object]] = []
     for idx, (conn, conn_words) in enumerate(zip(connections, assigned_words)):
         lines = _group_words_into_lines(conn_words)
@@ -1052,8 +1061,9 @@ def parse_interface_text(
             candidates = raw_line_words
             if image is not None and _word_bbox(raw_line_words[0])[1] > conn_boxes[idx]["y"]:
                 try:
-                    candidates = _retry_type(image, raw_line_words)
-                except (TesseractError, TesseractNotFoundError, OSError):
+                    candidates = _retry_type(image, raw_line_words, budget)
+                    candidates = tech.verify(image, candidates, " ".join(name_lines), budget, warnings)
+                except (RuntimeError, TesseractNotFoundError, OSError):
                     warnings.append("Type retry unavailable; review metadata.")
             effective_words, line_prov = reconstruct_line_tokens(candidates)
             token_provenance.extend(line_prov)
@@ -1115,7 +1125,7 @@ def parse_interface_text(
             warnings.append(
                 f"Unknown or missing data type for connector {conn['source_id']} -> {conn['target_id']}{detail}."
             )
-        if not fields:
+        if not fields and not any("field withheld" in w for w in warnings):
             warnings.append(
                 f"No field names identified for connector {conn['source_id']} -> {conn['target_id']}."
             )
@@ -1128,7 +1138,13 @@ def parse_interface_text(
             warnings.append(
                 f"OCR confidence unavailable for connector {conn['source_id']} -> {conn['target_id']}."
             )
-
+        elif image is not None:
+            technical = [parse_confidence(w.get("conf")) for w in valid_words
+                         if _word_bbox(w)[1] > conn_boxes[idx]["y"]]
+            if technical:
+                confidence = min(confidence, min(c or 0 for c in technical) / 100)
+            if not data_type or not fields:
+                confidence = None
         parsed_interfaces.append(
             {
                 "source_id": conn["source_id"],
@@ -1225,8 +1241,6 @@ def assemble_architecture(
         iface_name = str(raw_name).strip() if raw_name is not None else ""
         if not iface_name:
             iface_name = f"{source_id} -> {target_id}"
-        for w in iface.get("warnings", []):
-            add_warning(str(w))
 
         sort_key = (
             comp_order.get(source_id, 10**6),
@@ -1239,6 +1253,8 @@ def assemble_architecture(
 
     interfaces: list[Interface] = []
     for idx, (_, iface) in enumerate(sortable_ifaces, start=1):
+        for warning in iface.get("warnings", []):
+            add_warning(f"I{idx}: {warning}")
         data_type_val = iface.get("data_type")
         resolved_type = _clip_text(str(data_type_val)) if data_type_val is not None else None
         raw_fields = [_clip_text(str(f)) for f in iface.get("fields", []) if str(f).strip()]
@@ -1332,7 +1348,7 @@ def extract_diagram_architecture(
     if ocr_ready:
         try:
             _review_labels(image, labeled_components, extra_warnings)
-        except (TesseractError, TesseractNotFoundError, OSError):
+        except (RuntimeError, TesseractNotFoundError, OSError):
             extra_warnings.append("Component retry unavailable; review labels.")
     parsed_interfaces = parse_interface_text(
         connections, connector_words, rectangles=ordered_boxes, image=image if words is None else None
